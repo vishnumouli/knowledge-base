@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory &amp; RAG — Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+  <span class="kicker">Reference · AI Agents</span>
+  <h1>Memory &amp; RAG Cheat Sheet</h1>
+  <p class="lede">Compressed from <a href="../lessons/0004-memory-context-and-rag.html">lesson 4</a>. Print-friendly.</p>
+
+  <h2>The two facts everything follows from</h2>
+  <ol>
+    <li><strong>LLMs are stateless.</strong> Weights are frozen; the context window empties after every call. "Chat memory" = the harness re-sending the whole conversation.</li>
+    <li><strong>All memory = write + read.</strong> Store outside the model → retrieve the relevant piece into context at the right moment. Memory is a harness feature.</li>
+  </ol>
+
+  <h2>The four memory types (CoALA taxonomy)</h2>
+  <table>
+    <thead><tr><th>Type</th><th>Stores</th><th>Human analogy</th><th>Agent implementation</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Working</strong></td><td>Right now</td><td>Sticky notes on the desk</td><td>The context window itself; wiped per session</td></tr>
+      <tr><td><strong>Semantic</strong></td><td>Facts</td><td>Personal wiki</td><td>DB / vector store of extracted facts, retrieved into context (ChatGPT memory)</td></tr>
+      <tr><td><strong>Episodic</strong></td><td>Experiences</td><td>Diary</td><td>Past-run transcripts/summaries, replayed as examples</td></tr>
+      <tr><td><strong>Procedural</strong></td><td>Rules</td><td>Muscle memory, checklists</td><td>System prompt, AGENTS.md / rules files, skills</td></tr>
+    </tbody>
+  </table>
+  <p class="footnote">Classification test: fact → semantic · experience → episodic · rule → procedural · right-now → working. Biggest behavior wins usually come from procedural (= harness engineering).</p>
+
+  <h2>Context window</h2>
+  <ul>
+    <li>The model's working memory ("the desk"). Everything — system prompt, rules, history, tool results — shares it.</li>
+    <li><strong>Context engineering:</strong> smallest set of high-signal tokens that does the job (Anthropic). Overfull desks degrade attention ("context rot").</li>
+    <li><strong>Compaction:</strong> summarize old turns into a digest when the desk fills. Trades detail for space — why long chats forget early specifics.</li>
+  </ul>
+
+  <h2>Embeddings — search by meaning</h2>
+  <ul>
+    <li>Text → list of numbers (e.g. 1,536) = coordinates in meaning-space. Similar meaning = nearby points. "GPS coordinates for meaning."</li>
+    <li>Similarity = <code>cosineSimilarity(a, b)</code> → 1 same, 0 unrelated.</li>
+    <li><strong>Rule:</strong> embed queries and documents with the <em>same model</em>.</li>
+  </ul>
+
+<pre><code>import { embed, embedMany, cosineSimilarity } from 'ai';
+
+// ingestion (once, batch)
+const { embeddings } = await embedMany({
+  model: 'openai/text-embedding-3-small',
+  values: chunks,
+});
+
+// query time (each question)
+const { embedding } = await embed({
+  model: 'openai/text-embedding-3-small',
+  value: question,
+});</code></pre>
+
+  <h2>Vector databases</h2>
+  <ul>
+    <li>A row is just <code>{ id, text, embedding: number[], metadata }</code> + a fast nearest-neighbor index.</li>
+    <li>Ladder: plain array (prototypes, hundreds of items) → <strong>pgvector on Postgres/Supabase</strong> (default for TS full-stack) → dedicated DBs (Pinecone, Chroma) at large scale.</li>
+    <li>pgvector nearest-neighbor: <code>ORDER BY embedding &lt;=&gt; query_embedding LIMIT k</code></li>
+  </ul>
+
+  <h2>RAG pipeline — the open-book exam</h2>
+  <table>
+    <thead><tr><th>Phase</th><th>Steps</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Ingest</strong> (once)</td><td>split docs into chunks (few paragraphs) → <code>embedMany</code> → store text + embedding</td></tr>
+      <tr><td><strong>Query</strong> (per question)</td><td><code>embed</code> the question → nearest-neighbor search → top-K chunks → paste into prompt ("answer ONLY from these") → generate</td></tr>
+    </tbody>
+  </table>
+  <p class="footnote">Agentic RAG: retrieval wrapped as a tool — the model decides when/what to search, and can search repeatedly. Not everything needs vectors: grep and "just in time" file reads often beat embeddings for code.</p>
+
+  <h2>Decision table</h2>
+  <table>
+    <thead><tr><th>Goal</th><th>Reach for</th></tr></thead>
+    <tbody>
+      <tr><td>Answer from a fixed knowledge base</td><td>RAG</td></tr>
+      <tr><td>Remember per-user facts across sessions</td><td>Semantic memory</td></tr>
+      <tr><td>Enforce behavior on every run</td><td>Procedural memory (rules files)</td></tr>
+      <tr><td>Learn from past runs</td><td>Episodic memory</td></tr>
+      <tr><td>Survive one long session</td><td>Compaction</td></tr>
+      <tr><td>Change fundamental model style</td><td>Fine-tuning (last resort)</td></tr>
+    </tbody>
+  </table>
+
+  <p class="footnote">Sources: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic — Effective context engineering</a> · <a href="https://docs.langchain.com/oss/python/concepts/memory">LangChain — Memory concepts</a> · <a href="https://arxiv.org/abs/2309.02427">CoALA paper</a> · <a href="https://ai-sdk.dev/docs/ai-sdk-core/embeddings">AI SDK — Embeddings</a></p>
+</div>
+</body>
+</html>

@@ -49,6 +49,24 @@
         <td>Checkpoints where the agent pauses and asks a human before acting — e.g. Cursor asking before running a risky terminal command.</td></tr>
       <tr id="mcp"><td><strong>MCP</strong></td>
         <td>Model Context Protocol. A standard way to package tools so any agent can plug them in — think "USB port for agent tools." You'll meet it when building.</td></tr>
+      <tr id="context-engineering"><td><strong>Context engineering</strong></td>
+        <td>Curating the smallest set of high-signal tokens for the context window at each step — deciding what goes on "the desk" (<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic</a>).</td></tr>
+      <tr id="compaction"><td><strong>Compaction</strong></td>
+        <td>Summarizing older conversation turns into a short digest when the context window fills up. Trades detail for space — why long chats forget early specifics.</td></tr>
+      <tr id="semantic-memory"><td><strong>Semantic memory</strong></td>
+        <td>Stored <em>facts</em> ("user prefers pnpm"), retrieved into context when relevant. The agent's wiki. ChatGPT's memory feature is this.</td></tr>
+      <tr id="episodic-memory"><td><strong>Episodic memory</strong></td>
+        <td>Stored <em>experiences</em> — transcripts or summaries of past runs, often replayed as examples. The agent's diary.</td></tr>
+      <tr id="procedural-memory"><td><strong>Procedural memory</strong></td>
+        <td>Stored <em>rules</em> for how to behave — system prompt, rules files, skills. The agent's muscle memory. (Taxonomy: <a href="https://arxiv.org/abs/2309.02427">CoALA paper</a>.)</td></tr>
+      <tr id="embedding"><td><strong>Embedding</strong></td>
+        <td>A list of numbers representing a text's <em>meaning</em> as coordinates — similar meanings land close together. Compared with cosine similarity. "GPS coordinates for meaning."</td></tr>
+      <tr id="vector-database"><td><strong>Vector database</strong></td>
+        <td>A database optimized for "give me the K nearest neighbors of this embedding." Rows are just <code>{ text, embedding, metadata }</code>. Examples: pgvector (Postgres/Supabase), Pinecone, Chroma.</td></tr>
+      <tr id="chunking"><td><strong>Chunking</strong></td>
+        <td>Splitting documents into retrievable pieces (a few paragraphs each) before embedding — the model needs pages on the desk, not whole books.</td></tr>
+      <tr id="rag"><td><strong>RAG</strong></td>
+        <td>Retrieval-Augmented Generation: embed the question → find nearest chunks → paste them into the prompt → generate from them. The open-book exam.</td></tr>
     </tbody>
   </table>
 

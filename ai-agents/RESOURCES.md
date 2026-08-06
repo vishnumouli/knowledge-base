@@ -22,6 +22,12 @@
   Free online book chapter; the "10% model, 90% harness" framing and the dispatch→govern→pause→persist control sequence. Use for: understanding Cursor/Claude Code internals in depth.
 - [Article: "Harness Engineering: Making AI Coding Agents Work" — Faros AI](https://www.faros.ai/blog/harness-engineering)
   The prompt → context → harness engineering timeline and Mitchell Hashimoto's founding habit. Use for: the discipline's history and the five harness layers.
+- [Docs: "Memory" concepts — LangChain](https://docs.langchain.com/oss/python/concepts/memory)
+  The clearest practical write-up of the semantic/episodic/procedural taxonomy with agent examples. Use for: memory system design questions. (Python docs, but the concepts are language-agnostic.)
+- [Paper: "Cognitive Architectures for Language Agents" (CoALA) — Sumers, Yao, Narasimhan, Griffiths](https://arxiv.org/abs/2309.02427)
+  The academic origin of the agent memory taxonomy. Use for: going deep on memory architecture; skim only.
+- [Docs: AI SDK Embeddings — Vercel](https://ai-sdk.dev/docs/ai-sdk-core/embeddings)
+  `embed`, `embedMany`, `cosineSimilarity` — the TypeScript primitives for RAG and semantic memory. Use for: the building phase.
 
 ## Wisdom (Communities)
 

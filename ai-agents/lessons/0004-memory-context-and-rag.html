@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4 — Memory, Context &amp; RAG</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 4 · AI Agents</span>
+  <h1>Memory, Context &amp; RAG</h1>
+  <p class="lede">The model is a genius with total amnesia. Everything we call "memory" is the harness taking notes and handing the right one back at the right moment.</p>
+  <p class="meta">~20 minutes — a double lesson, take a break halfway · <a href="0003-what-is-a-harness.html">← lesson 3</a> · <a href="../reference/memory-and-rag.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <div class="callout">
+    <strong>Map of this lesson</strong> — it's one story in eight parts:
+    <ol style="margin: 0.5rem 0 0;">
+      <li><a href="#amnesia">The amnesia problem</a> — why memory doesn't exist by default</li>
+      <li><a href="#context">The context window</a> — the only "memory" a model has</li>
+      <li><a href="#design">Memory system design</a> — the two jobs: store &amp; retrieve</li>
+      <li><a href="#taxonomy">The four memory types</a> — working, semantic, episodic, procedural</li>
+      <li><a href="#embeddings">Embeddings</a> — how machines search by meaning</li>
+      <li><a href="#vectordb">Vector databases</a> — where embeddings live</li>
+      <li><a href="#rag">RAG</a> — the open-book exam</li>
+      <li><a href="#choosing">Choosing the right tool</a> — the decision table + FAQ</li>
+    </ol>
+  </div>
+
+  <h2 id="warmup">Warm-up — from lesson 3, no peeking</h2>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="amnesia">Part 1 — The amnesia problem</h2>
+
+  <p>Here's the fact this entire lesson is built on: <strong>an LLM remembers nothing between calls.</strong> Every API request starts from a completely blank slate. The model has exactly two sources of information:</p>
+
+  <ol>
+    <li><strong>Its weights</strong> — what it absorbed during training. Frozen. It cannot learn your name, your codebase, or today's date this way.</li>
+    <li><strong>The context window</strong> — whatever text you send in <em>this specific call</em>. Gone the moment the call ends.</li>
+  </ol>
+
+  <p>"But ChatGPT remembers what I said five messages ago!" It doesn't. The app <em>re-sends the entire conversation with every message</em>. The chat is an illusion maintained by the harness. In TypeScript terms:</p>
+
+<pre><code><span class="code-comment">// There is no hidden state. The "memory" is just the array you keep sending.</span>
+messages.push({ role: <span class="code-string">"user"</span>, content: <span class="code-string">"What's my name?"</span> });
+<span class="code-keyword">const</span> reply = <span class="code-keyword">await</span> llm(messages);  <span class="code-comment">// it "remembers" only because</span>
+                                    <span class="code-comment">// your earlier "I'm Vishnu" is IN the array</span></code></pre>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    Your consultant from lesson 1 has a new problem: <strong>total amnesia</strong>. Every time you walk into the room, she's meeting you for the first time. She's still brilliant — but if you want continuity, <em>you</em> must hand her a briefing folder at the start of every meeting: who you are, what was decided last time, what's relevant today. Memory system design is the art of maintaining that folder.
+  </div>
+
+  <h2 id="context">Part 2 — The context window: the desk</h2>
+
+  <p>The <a href="../reference/glossary.html#context-window">context window</a> is how much text fits in one call — measured in tokens (roughly ¾ of a word each; modern models take 200k+ tokens, i.e. a few hundred pages). It's the model's <strong>working memory</strong>, and the best mental model is a desk:</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    The consultant works at a <strong>desk of fixed size</strong>. Anything on the desk, she can use <em>right now</em>. Anything not on the desk does not exist for her. And the desk is shared: the system prompt, your rules files, the conversation so far, and every tool result from the loop all take up desk space. A long agent session slowly buries the desk in paper.
+  </div>
+
+  <p>Two consequences you'll feel constantly:</p>
+
+  <ul>
+    <li><strong>You can't just stuff everything in.</strong> Even huge windows degrade when overloaded — models pay less attention to a crowded desk (practitioners call it <em>context rot</em>). <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic's guidance</a>: find the <em>smallest set of high-signal tokens</em> that gets the job done. Curating the desk is called <strong>context engineering</strong>.</li>
+    <li><strong>Long sessions need cleanup.</strong> When the desk fills up, the harness <strong>compacts</strong>: it summarizes older conversation into a short digest and swaps the pile of paper for one summary sheet. You've seen this — it's what Cursor does when a long chat gets summarized.</li>
+  </ul>
+
+  <p>Watch the harness assemble the desk before a single model call:</p>
+
+  <div id="context-stepper"></div>
+
+  <h2 id="design">Part 3 — Memory system design: two jobs, that's all</h2>
+
+  <p>So the brain can't remember, and the desk is small. The solution is exactly what a person with amnesia would do: <strong>write things down, and develop a system for finding the right note later.</strong> Every agent memory system — no matter how fancy the vendor slides — is these two jobs:</p>
+
+  <div class="callout">
+    <strong>1. Write</strong> — store information <em>outside</em> the model (a file, a database, a vector store).<br>
+    <strong>2. Read</strong> — at the right moment, retrieve the <em>relevant</em> piece and place it into the context window.
+  </div>
+
+  <p>Notice what this means: <strong>memory is a harness feature, not a model feature</strong> — lesson 3 strikes again. When ChatGPT "remembers" that you're a vegetarian, the model didn't learn anything. The harness wrote <code>"user is vegetarian"</code> to a database, and now quietly pastes it onto the desk in every future session. The model reads it fresh each time, like the amnesiac consultant reading her own sticky note.</p>
+
+  <h2 id="taxonomy">Part 4 — The four memory types</h2>
+
+  <p>Cognitive science splits human memory into types, and the <a href="https://arxiv.org/abs/2309.02427">CoALA paper</a> mapped them onto agents — it's now the standard vocabulary (<a href="https://docs.langchain.com/oss/python/concepts/memory">LangChain's docs</a> use exactly this). One office worker, four kinds of remembering:</p>
+
+  <table>
+    <thead><tr><th>Type</th><th>Stores</th><th>Human version</th><th>Agent version</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Working</strong></td>
+        <td>Right now</td>
+        <td>Sticky notes on the desk</td>
+        <td>The context window itself — current conversation + tool results. Wiped after the session.</td>
+      </tr>
+      <tr>
+        <td><strong>Semantic</strong></td>
+        <td>Facts</td>
+        <td>Your personal wiki: "the wifi password is…", "Priya is the design lead"</td>
+        <td>"User prefers TypeScript strict mode", "their app uses Next.js 15" — stored in a DB/vector store, retrieved into context when relevant. ChatGPT's memory feature is this.</td>
+      </tr>
+      <tr>
+        <td><strong>Episodic</strong></td>
+        <td>Experiences</td>
+        <td>Your diary: "last time I deployed on Friday, it went badly"</td>
+        <td>Transcripts/summaries of past runs: "here's how we fixed this same error before." Often replayed as examples to guide the agent. Your <code>learning-records/</code> folder in this course is literally episodic memory.</td>
+      </tr>
+      <tr>
+        <td><strong>Procedural</strong></td>
+        <td>How-to rules</td>
+        <td>Muscle memory &amp; checklists: how you ride a bike, your morning routine</td>
+        <td>The system prompt, rules files, skills — instructions that shape <em>every</em> action. Your <code>AGENTS.md</code> from lesson 3 is procedural memory.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>A quick self-check on the difference: <em>"prefers pnpm over npm"</em> is a <strong>fact</strong> (semantic). <em>"On Aug 3rd we solved the CORS bug by adding the middleware"</em> is an <strong>experience</strong> (episodic). <em>"Always run tests before declaring done"</em> is a <strong>rule</strong> (procedural). Same information system, different shelves — and per <a href="https://www.langchain.com/blog/how-to-give-your-agent-memory">LangChain</a>, the biggest visible improvements in agent behavior usually come from the <em>procedural</em> shelf. (Sound familiar? That's harness engineering.)</p>
+
+  <h2 id="embeddings">Part 5 — Embeddings: search by meaning</h2>
+
+  <p>Storage was the easy half. The hard half is <strong>retrieval</strong>: with 10,000 notes stored, which three belong on the desk right now? Keyword search fails fast here — a user asking <em>"my app crashes on payment"</em> should match a note about <em>"checkout bug"</em>, but they share zero words.</p>
+
+  <p>Enter <strong>embeddings</strong>. An embedding model turns any text into a long list of numbers (e.g. 1,536 of them) — coordinates in a "meaning space" where <em>texts with similar meaning land close together</em>. "Payment crash" and "checkout bug" end up neighbors; "banana bread recipe" lands far away.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    Think of it as <strong>GPS coordinates for meaning</strong>. Every sentence gets dropped onto a map — not by its spelling, but by what it's <em>about</em>. Finding relevant memories stops being "grep for matching words" and becomes "what's within walking distance of my question on the meaning map?"
+  </div>
+
+  <p>And measuring "walking distance" is one function call — this is real, current AI SDK code (<a href="https://ai-sdk.dev/docs/ai-sdk-core/embeddings">docs</a>):</p>
+
+<pre><code><span class="code-keyword">import</span> { embedMany, cosineSimilarity } <span class="code-keyword">from</span> <span class="code-string">'ai'</span>;
+
+<span class="code-keyword">const</span> { embeddings } = <span class="code-keyword">await</span> embedMany({
+  model: <span class="code-string">'openai/text-embedding-3-small'</span>,   <span class="code-comment">// 1536 numbers per text</span>
+  values: [
+    <span class="code-string">'my app crashes on payment'</span>,
+    <span class="code-string">'checkout bug in the billing flow'</span>,
+    <span class="code-string">'banana bread recipe'</span>,
+  ],
+});
+
+<span class="code-comment">// cosineSimilarity: 1 = same meaning, 0 = unrelated</span>
+cosineSimilarity(embeddings[0], embeddings[1]);  <span class="code-comment">// high — neighbors!</span>
+cosineSimilarity(embeddings[0], embeddings[2]);  <span class="code-comment">// low — different continents</span></code></pre>
+
+  <p>One rule to tattoo somewhere: <strong>queries and documents must use the same embedding model.</strong> Different models draw different maps — coordinates from one are meaningless on another.</p>
+
+  <h2 id="vectordb">Part 6 — Vector databases: where the map lives</h2>
+
+  <p>With 20 memories, you can hold embeddings in a plain array and loop over <code>cosineSimilarity</code> — genuinely fine, don't let anyone upsell you. With 2 million document chunks, comparing your query against every single one is too slow. A <strong>vector database</strong> is a database whose superpower is answering one question fast: <em>"give me the K nearest neighbors of this point"</em> — using clever indexes that skip most of the map (approximate nearest neighbor search).</p>
+
+  <table>
+    <thead><tr><th>Option</th><th>What it is</th><th>When you'd pick it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>A plain array</strong></td><td>Embeddings in memory / a JSON file</td><td>Prototypes, small data (hundreds of items). Start here.</td></tr>
+      <tr><td><strong>pgvector</strong> (Postgres / Supabase)</td><td>An extension that adds a <code>vector</code> column type to the database you already use</td><td>The default for TypeScript full-stack apps — your memories live next to your users table. This is your stack.</td></tr>
+      <tr><td><strong>Pinecone, Chroma, etc.</strong></td><td>Dedicated vector databases</td><td>Very large scale or specialized needs.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Demystified: a vector DB row is just <code>{ id, text, embedding: number[], metadata }</code> plus a fast "nearest neighbors" index. That's the whole magic trick.</p>
+
+  <h2 id="rag">Part 7 — RAG: the open-book exam</h2>
+
+  <p>Now assemble the pieces. <strong>RAG — Retrieval-Augmented Generation</strong> — is the pattern for making a model answer from <em>your</em> documents (docs, wikis, PDFs, codebases) instead of just its frozen training data.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    A closed-book exam tests what a student memorized years ago — they'll guess confidently when they don't know (that's a hallucination). An <strong>open-book exam</strong> lets them bring the textbook and flip to the relevant page before answering. RAG turns every question into an open-book exam: <em>Retrieve</em> the relevant pages, <em>Augment</em> the prompt with them, <em>Generate</em> the answer from what's actually on the page.
+  </div>
+
+  <p>It runs in two phases. Phase one happens <strong>once, ahead of time</strong> (ingestion): split your documents into <strong>chunks</strong> (a few paragraphs each — the model needs pages, not whole books, on its desk), embed every chunk with <code>embedMany</code>, store text + embedding in the vector DB. Phase two happens <strong>on every question</strong> — step through it:</p>
+
+  <div id="rag-stepper"></div>
+
+  <p><strong>And here's the lesson-2 connection that makes this "agentic":</strong> in an agent, retrieval is just a <em>tool on the menu</em> — <code>searchDocs: tool({ ... })</code>. The model decides <em>when</em> to look things up, can search multiple times with refined queries, and can mix retrieval with other tools. Not everything even needs vectors: Cursor finds code with <em>both</em> embedding search and plain <code>grep</code>, and <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic notes</a> agents increasingly explore "just in time" — pulling context only when needed — instead of front-loading everything onto the desk.</p>
+
+  <h2 id="choosing">Part 8 — Choosing the right tool</h2>
+
+  <p>The decision table to keep (also on the <a href="../reference/memory-and-rag.html">cheat sheet</a>):</p>
+
+  <table>
+    <thead><tr><th>You want the agent to…</th><th>Reach for</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Answer from a fixed knowledge base</td><td><strong>RAG</strong></td><td>"Chat with our product docs"</td></tr>
+      <tr><td>Remember facts about each user across sessions</td><td><strong>Semantic memory</strong></td><td>"They prefer pnpm and strict mode"</td></tr>
+      <tr><td>Follow rules on every single run</td><td><strong>Procedural memory</strong> (rules files)</td><td>"Always run tests before finishing"</td></tr>
+      <tr><td>Learn from how past runs went</td><td><strong>Episodic memory</strong></td><td>"Fix it the way that worked last time"</td></tr>
+      <tr><td>Handle a long single session</td><td><strong>Compaction</strong></td><td>Summarize old turns, keep the digest</td></tr>
+      <tr><td>Change the model's fundamental style/skill</td><td>Fine-tuning — <em>almost never first</em></td><td>Rare; exhaust the others before this</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Questions everyone asks (you would have too)</h3>
+
+  <ul>
+    <li><strong>"Is ChatGPT's memory feature RAG?"</strong> — Close cousins. It's semantic memory: facts extracted and stored, then retrieved into context. RAG classically means retrieving from a <em>document</em> knowledge base. Same write-then-read machinery, different thing stored.</li>
+    <li><strong>"Is the context window memory?"</strong> — Yes: it's the <em>working</em> memory, the only kind the model natively has. Everything else is the harness writing and reading on its behalf.</li>
+    <li><strong>"Do I always need a vector database?"</strong> — No. Small data → array + <code>cosineSimilarity</code>. Codebases → often grep beats vectors. Rules → a plain markdown file. Vector DBs earn their place when meaning-search over lots of text is the problem.</li>
+    <li><strong>"Why not fine-tune the model on my data?"</strong> — Expensive, slow to update (retrain per change), and worse at citing exactly where an answer came from. RAG updates by inserting a database row.</li>
+    <li><strong>"Why does Cursor sometimes 'forget' mid-session?"</strong> — The desk overflowed and compaction summarized older turns. Detail from hour one may have been squeezed out of the summary. Now you know it's not the model being moody — it's the harness managing the desk.</li>
+  </ul>
+
+  <h2 id="quiz">Check yourself — from memory (fittingly)</h2>
+
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> (Anthropic) — the desk-curation discipline, from the source (~20 min). Then skim <a href="https://docs.langchain.com/oss/python/concepts/memory">LangChain's memory concepts</a> for the taxonomy with examples. Deep water, later: the <a href="https://arxiv.org/abs/2309.02427">CoALA paper</a> itself.<br><br>
+    <strong>Your compressed takeaway lives in the <a href="../reference/memory-and-rag.html">Memory &amp; RAG cheat sheet</a> — print it.</strong><br><br>
+    <strong>Next lesson:</strong> build the tiny TypeScript agent end-to-end — you now have every concept it needs: the loop, tools, harness, and memory.
+  </div>
+
+  <div class="ask-teacher">
+    Good follow-ups for your teacher in Cursor: "how big should RAG chunks be?", "show me pgvector schema for semantic memory in Supabase", "what exactly gets lost during compaction?"
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/loop-stepper.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "Agent = Model + ____?",
+    options: ["Harness", "Prompt", "Dataset", "Compiler"],
+    answer: 0,
+    explain: "The harness is everything around the model — loop, tools, rules, permissions, context management. Lesson 3's equation."
+  },
+  {
+    q: "Harness engineering means…",
+    options: [
+      "Fix the environment so mistakes cannot recur",
+      "Retrain the model whenever it makes errors",
+      "Write longer prompts after every bad answer",
+      "Buy a bigger server for the agent runs"
+    ],
+    answer: 0,
+    explain: "Hashimoto's habit: every agent mistake becomes a permanent environmental fix — a rule, a test, a hook."
+  }
+]);
+
+renderLoopStepper(document.getElementById('context-stepper'), [
+  {
+    who: 'user',
+    title: 'You send one short message',
+    detail: '"Why is my login test failing?" — seven words. But that is not what the model receives…',
+    code: '"Why is my login test failing?"'
+  },
+  {
+    who: 'harness',
+    title: 'The harness lays out the desk',
+    detail: 'It assembles the FULL context: system prompt, your rules files, relevant code it retrieved, the conversation so far, recent tool results. Your seven words ride along at the end.',
+    code: '[system prompt]           ~3,000 tokens\n[.cursor/rules]             ~500 tokens\n[retrieved: auth.test.ts] ~2,000 tokens\n[conversation history]    ~40,000 tokens\n[your message]                ~10 tokens'
+  },
+  {
+    who: 'harness',
+    title: 'Desk too full? Compact.',
+    detail: 'If history is bloating the window, the harness summarizes older turns into a digest and swaps them out. Detail is traded for space — this is why very long chats "forget" early specifics.',
+    code: '[summary of turns 1–30]     ~800 tokens   ← was 40,000'
+  },
+  {
+    who: 'llm',
+    title: 'The model sees ONLY the desk',
+    detail: 'Everything it will ever know for this call is what the harness just assembled. No hidden memory, no history beyond this. It answers — and next turn, the desk is laid out fresh again.',
+    code: '"Your mock for getSession() returns null because…"'
+  }
+]);
+
+renderLoopStepper(document.getElementById('rag-stepper'), [
+  {
+    who: 'user',
+    title: 'A question arrives',
+    detail: 'Note: the answer lives in YOUR docs, not in the model\u2019s training data.',
+    code: '"What\u2019s our refund policy for annual plans?"'
+  },
+  {
+    who: 'harness',
+    title: 'Embed the question',
+    detail: 'The same embedding model used at ingestion turns the question into coordinates on the meaning map.',
+    code: 'const { embedding } = await embed({\n  model: \u0027openai/text-embedding-3-small\u0027,\n  value: question,\n});'
+  },
+  {
+    who: 'harness',
+    title: 'Nearest-neighbor search',
+    detail: 'The vector DB returns the K closest chunks — the "pages" of the open book most related to the question.',
+    code: 'SELECT text FROM docs\nORDER BY embedding <=> query_embedding\nLIMIT 3;  -- pgvector syntax'
+  },
+  {
+    who: 'harness',
+    title: 'Augment: put the pages on the desk',
+    detail: 'The retrieved chunks are pasted into the prompt, with instructions to answer from them.',
+    code: 'Answer using ONLY these excerpts:\n[chunk: "Refunds for annual plans…"]\n[chunk: "Cancellation within 30 days…"]\n\nQuestion: What\u2019s our refund policy…'
+  },
+  {
+    who: 'llm',
+    title: 'Generate — grounded, citable',
+    detail: 'The model reads the actual pages and answers from them instead of guessing from training data. Open-book exam passed.',
+    code: '"Annual plans are refundable within 30 days\nof purchase, per the cancellation policy."'
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "Why do agents need a memory system at all?",
+    options: [
+      "Every model call starts completely blank",
+      "Models forget after exactly one hour",
+      "Vector databases require it by license",
+      "The context window grows every day"
+    ],
+    answer: 0,
+    explain: "LLMs are stateless — weights are frozen and the context window empties after every call. All 'memory' is the harness writing and reading notes."
+  },
+  {
+    q: "\u201cUser prefers TypeScript strict mode\u201d, stored across sessions, is…",
+    options: ["Semantic memory", "Episodic memory", "Working memory", "Procedural memory"],
+    answer: 0,
+    explain: "A fact → semantic memory (the wiki). Experiences → episodic (the diary). Rules → procedural (the checklist). Right-now → working (the desk)."
+  },
+  {
+    q: "\u201cLast run, deploying without tests broke prod — here\u2019s the transcript\u201d is…",
+    options: ["Semantic memory", "Episodic memory", "Working memory", "Procedural memory"],
+    answer: 1,
+    explain: "A specific past experience → episodic memory, often replayed as an example. If you distill it into a standing rule ('never deploy untested'), that rule becomes procedural."
+  },
+  {
+    q: "What is an embedding?",
+    options: [
+      "A list of numbers capturing text meaning",
+      "A compressed zip file of the document",
+      "A keyword index sorted in alphabetical order",
+      "A database table with foreign key relations"
+    ],
+    answer: 0,
+    explain: "Coordinates in meaning-space — similar meanings land close together, so search works by distance (cosineSimilarity), not matching words."
+  },
+  {
+    q: "RAG in one line:",
+    options: [
+      "Retrieve relevant chunks, add to prompt, generate",
+      "Retrain the model on your own documents",
+      "Run agents in giant loops for hours",
+      "Rank all answers by grammar and length"
+    ],
+    answer: 0,
+    explain: "Retrieval-Augmented Generation: the open-book exam. Embed the question, find nearest chunks, paste them onto the desk, answer from them."
+  },
+  {
+    q: "When do you NOT need a vector database?",
+    options: [
+      "When the data fits in the context",
+      "When the users ask questions in English",
+      "When the model is very large already",
+      "When the app is deployed to production"
+    ],
+    answer: 0,
+    explain: "Small data → array + cosineSimilarity, or just paste it in. Rules → a markdown file. Code → often grep. Vector DBs earn their keep at meaning-search-over-lots-of-text scale."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>
