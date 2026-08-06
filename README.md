@@ -1,0 +1,36 @@
+# Knowledge Base
+
+My personal learning workspace. Each topic lives in its own folder and is taught through self-contained, interactive HTML lessons built with an AI teacher in [Cursor](https://cursor.com), grounded in high-trust sources.
+
+## Topics
+
+### [AI Agents](./ai-agents/)
+
+Understanding, using, and eventually building AI agents in TypeScript. See the [mission](./ai-agents/MISSION.md).
+
+| # | Lesson | Covers |
+|---|--------|--------|
+| 1 | [What is an AI Agent?](./ai-agents/lessons/0001-what-is-an-ai-agent.html) | The "tools in a loop" definition, task vs workflow vs agent, agent flavors and use cases |
+| 2 | [How Tool Calling Actually Works](./ai-agents/lessons/0002-how-tool-calling-works.html) | The order-ticket mechanism, tool anatomy (description/schema/execute), the AI SDK |
+| 3 | [What is a Harness?](./ai-agents/lessons/0003-what-is-a-harness.html) | Agent = Model + Harness, harness engineering, why Cursor/Claude Code are harnesses |
+| 4 | [Memory, Context & RAG](./ai-agents/lessons/0004-memory-context-and-rag.html) | Context windows, the four memory types, embeddings, vector databases, RAG |
+
+Quick references: [Glossary](./ai-agents/reference/glossary.html) · [Memory & RAG cheat sheet](./ai-agents/reference/memory-and-rag.html)
+
+## How each topic folder works
+
+- `MISSION.md` — why I'm learning this; every lesson ties back to it
+- `lessons/` — numbered, interactive HTML lessons (open them in a browser; each has quizzes with instant feedback)
+- `reference/` — compressed, print-friendly cheat sheets and glossaries
+- `learning-records/` — what I've actually learned, used to plan the next lesson
+- `RESOURCES.md` — curated high-trust sources behind the lessons
+- `assets/` — shared stylesheet and interactive widgets reused across lessons
+
+## Viewing lessons
+
+Clone the repo and open any lesson file in a browser — everything is plain HTML/CSS/JS with no build step:
+
+```bash
+git clone https://github.com/vishnumouli/knowledge-base.git
+open knowledge-base/ai-agents/lessons/0001-what-is-an-ai-agent.html
+```
