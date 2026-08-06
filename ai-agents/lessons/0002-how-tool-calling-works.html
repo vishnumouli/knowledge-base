@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2 — How Tool Calling Actually Works</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 2 · AI Agents</span>
+  <h1>How Tool Calling Actually Works</h1>
+  <p class="lede">The model never runs anything. It fills out order tickets — and your code is the kitchen.</p>
+  <p class="meta">~8 minutes · warm-up + stepper + quiz · <a href="0001-what-is-an-ai-agent.html">← lesson 1</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="warmup">Warm-up — from lesson 1, no peeking</h2>
+  <p>Two quick recalls before the new material. Retrieval from memory is what makes it stick.</p>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="the-secret">The one fact everything else builds on</h2>
+
+  <p>In lesson 1 you learned that an agent "runs <a href="../reference/glossary.html#tool">tools</a> in a loop." Here's the surprise: <strong>the model cannot execute anything.</strong> It's a text-prediction machine — text in, text out, nothing else. So how does it "call" <code>getWeather()</code>?</p>
+
+  <p>It doesn't. It <em>writes down a request</em> in a structured format, and your code — the <a href="../reference/glossary.html#harness">harness</a> — reads that request, runs the real function, and sends the result back as more text. The model's "action" is always just an output that <em>describes</em> an action.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    A restaurant. The <strong>menu</strong> is your list of tool definitions — each dish has a name and a description. The customer (the model) can't enter the kitchen; they fill out an <strong>order ticket</strong>: "1× getWeather, location: Hyderabad". The <strong>kitchen</strong> (your <code>execute</code> function) cooks it and sends the plate out. The customer looks at the plate and decides: order something else, or finish the meal (answer in text).
+  </div>
+
+  <p>This is why tool <em>descriptions</em> matter so much: the model picks off the menu. A vague dish name gets ordered at the wrong time — or never.</p>
+
+  <h2 id="anatomy">A tool has exactly three parts</h2>
+
+  <p>Every tool, in every framework, in every agent, reduces to:</p>
+
+  <ol>
+    <li><strong>Name + description</strong> — the menu entry. Tells the model <em>what this does and when to use it</em>.</li>
+    <li><strong>Input schema</strong> — the typed shape of the order ticket. In TypeScript-land this is a <a href="https://zod.dev">Zod</a> schema, which you already know from form validation and tRPC. Same tool, same job: validate untrusted input — because the model's output <em>is</em> untrusted input.</li>
+    <li><strong>Execute function</strong> — the kitchen. Plain async TypeScript that does the real work and returns a result.</li>
+  </ol>
+
+  <p>Here it is for real, using the <a href="https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling">Vercel AI SDK</a> — the TypeScript toolkit you'll build with later (this is current v7 syntax, straight from the docs):</p>
+
+<pre><code><span class="code-keyword">import</span> { generateText, tool, isStepCount } <span class="code-keyword">from</span> <span class="code-string">'ai'</span>;
+<span class="code-keyword">import</span> { z } <span class="code-keyword">from</span> <span class="code-string">'zod'</span>;
+
+<span class="code-keyword">const</span> result = <span class="code-keyword">await</span> generateText({
+  model: <span class="code-string">'anthropic/claude-sonnet-4.5'</span>,
+  tools: {
+    <span class="code-comment">// 1. name (the key) + description — the menu entry</span>
+    weather: tool({
+      description: <span class="code-string">'Get the current weather in a location'</span>,
+
+      <span class="code-comment">// 2. input schema — the shape of the order ticket (Zod!)</span>
+      inputSchema: z.object({
+        location: z.string().describe(<span class="code-string">'The city to get weather for'</span>),
+      }),
+
+      <span class="code-comment">// 3. execute — the kitchen. `location` is inferred as string.</span>
+      execute: <span class="code-keyword">async</span> ({ location }) => {
+        <span class="code-keyword">return</span> { location, temperature: 31 };  <span class="code-comment">// call a real API here</span>
+      },
+    }),
+  },
+  stopWhen: isStepCount(5),  <span class="code-comment">// safety cap: max 5 trips around the loop</span>
+  prompt: <span class="code-string">'What is the weather in Hyderabad?'</span>,
+});</code></pre>
+
+  <p>Notice what you did <em>not</em> write: the loop. The SDK runs it for you — when the model orders a tool, the SDK executes it, feeds the result back, and keeps going until the model answers in plain text or hits the <code>isStepCount(5)</code> cap. That's the <code>while</code> loop from lesson 1, wearing a nice API.</p>
+
+  <h2 id="stepper">Watch one trip around the loop</h2>
+
+  <p>This is the actual message exchange for the code above. Click through it — and before each click, <strong>say out loud what you think happens next</strong>. That prediction is the exercise.</p>
+
+  <div id="stepper"></div>
+
+  <p>The conversation array is the agent's short-term memory. Every tool result gets appended to it, which is why the model can "remember" what the kitchen sent out two steps ago — and also why long agent sessions eventually fill the <a href="../reference/glossary.html#context-window">context window</a>.</p>
+
+  <h2 id="cursor">This is exactly what Cursor is doing to your codebase</h2>
+
+  <p>When Cursor's agent fixes your failing test, the same dance runs with a bigger menu: <code>readFile</code>, <code>editFile</code>, <code>runTerminalCommand</code>, <code>grep</code>… Per <a href="https://simonwillison.net/guides/agentic-engineering-patterns/how-coding-agents-work/">Simon Willison</a>, most coding agents define a dozen or so tools, and the most powerful one is always code execution. When Cursor pauses to ask "run this command?" — that's <a href="../reference/glossary.html#hitl">human-in-the-loop</a>: the harness refusing to cook a risky order without your sign-off. The model proposed; your code (and you) disposed.</p>
+
+  <h2 id="quiz">Check yourself — from memory</h2>
+
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> the <a href="https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling">AI SDK Tool Calling docs</a> — the reference you'll live in when building. For how this powers coding agents, read <a href="https://simonwillison.net/guides/agentic-engineering-patterns/how-coding-agents-work/">"How coding agents work"</a> (~10 min).<br><br>
+    <strong>Next lesson candidates:</strong> build a tiny working agent in TypeScript end-to-end, or system prompts &amp; context windows (what the agent actually "sees").
+  </div>
+
+  <div class="ask-teacher">
+    Stuck on anything? Ask your teacher in Cursor — good follow-ups: "what happens if the model sends invalid JSON for the schema?", "how does the model know a tool failed?"
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/loop-stepper.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "Complete the definition: an LLM agent runs…",
+    options: [
+      "…code on a giant cloud server",
+      "…tools in a loop for goals",
+      "…chats in a friendly nice tone",
+      "…math on very large text files"
+    ],
+    answer: 1,
+    explain: "An LLM agent runs tools in a loop to achieve a goal — the definition from lesson 1."
+  },
+  {
+    q: "Your code decides the steps; the model fills each one in. That's…",
+    options: [
+      "an agent",
+      "a workflow",
+      "a compiler",
+      "a database"
+    ],
+    answer: 1,
+    explain: "Workflow: you own the control flow. Agent: the model owns it. This distinction is the backbone of the whole course."
+  }
+]);
+
+renderLoopStepper(document.getElementById('stepper'), [
+  {
+    who: 'user',
+    title: 'The prompt goes in — along with the menu',
+    detail: 'The harness sends the model your question PLUS the tool definitions (names, descriptions, schemas). The model reads the menu before answering.',
+    code: 'prompt: "What is the weather in Hyderabad?"\ntools:  [ weather(location: string) ]'
+  },
+  {
+    who: 'llm',
+    title: 'The model writes an order ticket — not an answer',
+    detail: 'It decides it cannot answer without data, so it outputs a structured tool call. This is just text in a special format. Nothing has executed yet.',
+    code: '{ "type": "tool-call", "toolName": "weather",\n  "input": { "location": "Hyderabad" } }'
+  },
+  {
+    who: 'harness',
+    title: 'Your code validates the ticket and cooks',
+    detail: 'The SDK checks the input against your Zod schema, then runs your execute function — real TypeScript hitting a real API.',
+    code: 'execute({ location: "Hyderabad" })\n// → { location: "Hyderabad", temperature: 31 }'
+  },
+  {
+    who: 'harness',
+    title: 'The result is appended to the conversation',
+    detail: 'The tool result becomes a new message in the array, and the whole conversation is sent to the model again. This is the "loop" part.',
+    code: '{ "type": "tool-result", "toolName": "weather",\n  "output": { "location": "Hyderabad", "temperature": 31 } }'
+  },
+  {
+    who: 'llm',
+    title: 'The model answers in plain text — goal reached',
+    detail: 'It now has the data, so instead of ordering another tool it responds in words. Text instead of a tool call = the loop\u2019s stopping condition.',
+    code: '"It\u2019s currently 31\u00b0C in Hyderabad."'
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "When the model 'calls' a tool, what actually happens?",
+    options: [
+      "It executes the function on OpenAI servers",
+      "It outputs a request; your code executes",
+      "It compiles the tool into machine code",
+      "It downloads the tool from an npm registry"
+    ],
+    answer: 1,
+    explain: "The model only produces text describing the call (the order ticket). The harness — your code — validates it and runs the real function."
+  },
+  {
+    q: "What are the three parts of every tool definition?",
+    options: [
+      "Name/description, input schema, execute function",
+      "Model, temperature, and the prompt template",
+      "Endpoint, API key, and the retry policy",
+      "Loop, memory, and the stopping condition"
+    ],
+    answer: 0,
+    explain: "Menu entry (name + description), order-ticket shape (schema, e.g. Zod), and kitchen (execute). Every framework is a variation of these three."
+  },
+  {
+    q: "How does the agent loop know when to stop?",
+    options: [
+      "The model replies with text, not a tool call",
+      "The server closes the network connection first",
+      "The user presses a special stop button twice",
+      "The tools return null after some fixed time"
+    ],
+    answer: 0,
+    explain: "Plain-text response = goal reached, loop exits. (Plus safety caps like isStepCount(5), so a confused model can't loop forever.)"
+  },
+  {
+    q: "Why do tool descriptions matter so much?",
+    options: [
+      "They are shown to end users in the UI",
+      "The model picks tools by reading them",
+      "They are required for the code to compile",
+      "They set how fast the tool can execute"
+    ],
+    answer: 1,
+    explain: "The model chooses off the menu. A vague description means the tool gets called at the wrong time — or never. It's prompt engineering, not documentation."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>
