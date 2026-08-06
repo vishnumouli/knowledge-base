@@ -30,7 +30,11 @@
       <tr id="agent-loop"><td><strong>Agent loop</strong></td>
         <td>The <code>while</code> loop at the heart of every agent: call the LLM → if it requested tools, run them and append the results → repeat until the LLM answers with text instead of a tool request.</td></tr>
       <tr id="harness"><td><strong>Harness</strong></td>
-        <td>The ordinary software wrapped around the LLM: the code that runs the loop, executes tools, manages the conversation, and enforces safety limits. Cursor and Claude Code are harnesses.</td></tr>
+        <td>Everything around the model that isn't the model: the loop, tools, system prompts, rules files, permissions, sandbox, context management, and recovery logic. <em>Agent = Model + Harness</em> (<a href="https://www.oreilly.com/radar/agent-harness-engineering/">O'Reilly</a>). Cursor and Claude Code are harnesses.</td></tr>
+      <tr id="harness-engineering"><td><strong>Harness engineering</strong></td>
+        <td>The discipline of improving the harness instead of blaming the model: "any time an agent makes a mistake, engineer a solution so it never makes that mistake again" (Mitchell Hashimoto). The third phase after prompt engineering and context engineering.</td></tr>
+      <tr id="rules-file"><td><strong>Rules file</strong> (AGENTS.md / CLAUDE.md)</td>
+        <td>A markdown file in your repo with standing instructions the harness injects into every session ("use TypeScript strict mode", "run pnpm test before finishing"). The cheapest harness engineering you can do.</td></tr>
       <tr id="workflow"><td><strong>Workflow</strong></td>
         <td>LLM calls chained through <em>predefined code paths that you wrote</em>. You own the control flow; the model just fills in each step. Contrast with an agent, where the model owns the control flow (<a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic</a>).</td></tr>
       <tr id="coding-agent"><td><strong>Coding agent</strong></td>

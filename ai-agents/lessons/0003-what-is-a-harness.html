@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 3 — What is a Harness?</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 3 · AI Agents</span>
+  <h1>What is a Harness?</h1>
+  <p class="lede">The model is the engine. The harness is the rest of the car — and it's why the same engine wins or loses the race.</p>
+  <p class="meta">~9 minutes · warm-up + quiz · <a href="0002-how-tool-calling-works.html">← lesson 2</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="warmup">Warm-up — from lesson 2, no peeking</h2>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="definition">Agent = Model + Harness</h2>
+
+  <p>In lessons 1 and 2 you met the loop and the tools. Here's the name for <em>all of it together</em>. The industry has converged on one equation (<a href="https://www.oreilly.com/radar/agent-harness-engineering/">O'Reilly</a>, <a href="https://www.langchain.com/blog/the-anatomy-of-an-agent-harness">LangChain</a>):</p>
+
+  <div class="definition">Agent = Model + <strong>Harness</strong>.<br><span style="font-size: 0.85em">"If you're not the model, you're the harness."</span></div>
+
+  <p>The <a href="../reference/glossary.html#harness">harness</a> is every piece of code, configuration, and execution logic that isn't the model itself: the loop, the tools and their descriptions, the system prompt, the permission gates, the sandbox, the context management, the recovery logic. A raw model is not an agent — it becomes one when a harness gives it state, tool execution, feedback loops, and enforceable constraints.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    The model is a Ferrari <strong>engine</strong>. Impressive — but bolt it to a plank of wood and you don't have a race car, you have an accident. The <strong>car</strong> built around the engine — chassis, steering, brakes, seatbelts, dashboard, pit-crew radio — is the harness. Same engine, different car, completely different results. And when you buy "a Ferrari," you're buying the whole car, not a crate with an engine in it.
+  </div>
+
+  <p>The word itself has a lineage: a <em>horse's</em> harness is the tack that turns raw animal power into useful pulling work. Software borrowed it for the "test harness" (scaffolding that runs your code and checks the output), and now the <strong>agent harness</strong>: scaffolding that turns raw model power into finished work.</p>
+
+  <h2 id="whats-inside">What's actually inside a harness — you've seen all of it</h2>
+
+  <p>You've been <em>using</em> a harness (Cursor) for weeks. Every part of this list is something you've already watched happen:</p>
+
+  <table>
+    <thead><tr><th>Harness component</th><th>Where you've seen it in Cursor</th></tr></thead>
+    <tbody>
+      <tr><td><strong>The loop</strong></td><td>The agent working step after step until your request is done (lesson 1's <code>while</code> loop).</td></tr>
+      <tr><td><strong>Tools + descriptions</strong></td><td>"Reading file…", "Searched codebase…", "Ran terminal command…" — the menu from lesson 2.</td></tr>
+      <tr><td><strong>System prompt</strong></td><td>Invisible instructions telling the model how to behave in this product. You never see it, but it shapes every reply.</td></tr>
+      <tr><td><strong>Rules files</strong> (<a href="../reference/glossary.html#rules-file">AGENTS.md</a> / .cursor/rules)</td><td>Your standing instructions — "always use TypeScript" — injected into every session.</td></tr>
+      <tr><td><strong>Permission gates</strong></td><td>The "Run this command?" popup. The harness refusing to cook a risky order without your sign-off (lesson 2).</td></tr>
+      <tr><td><strong>Sandbox</strong></td><td>Commands run with restricted file/network access unless approved — a crash barrier, not a suggestion.</td></tr>
+      <tr><td><strong>Context management</strong></td><td>Deciding which files, search results, and history fit into the model's <a href="../reference/glossary.html#context-window">context window</a> each step.</td></tr>
+      <tr><td><strong>Verification hooks</strong></td><td>Linters and tests run after edits; failures fed back to the model so it fixes its own mistakes.</td></tr>
+      <tr><td><strong>Observability</strong></td><td>The step-by-step activity log you can expand and audit in the chat.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="is-cursor">So — are Claude Code and Cursor harnesses?</h2>
+
+  <p><strong>Yes, exactly.</strong> Neither Cursor nor Claude Code <em>is</em> a model. They are harnesses — products built around models, which are often swappable inside:</p>
+
+  <table>
+    <thead><tr><th>Product</th><th>What it is</th><th>Model inside</th></tr></thead>
+    <tbody>
+      <tr><td>Cursor</td><td>Harness (IDE-shaped)</td><td>Your pick: Claude, GPT, Gemini, Composer…</td></tr>
+      <tr><td>Claude Code</td><td>Harness (terminal-shaped)</td><td>Claude models</td></tr>
+      <tr><td>OpenAI Codex CLI</td><td>Harness (terminal-shaped)</td><td>GPT models</td></tr>
+      <tr><td>Aider, Cline, OpenHands</td><td>Harnesses (open source)</td><td>Bring your own model</td></tr>
+    </tbody>
+  </table>
+
+  <p>This explains something you may have noticed: <em>the same model feels different in different products.</em> Claude inside Cursor ≠ Claude inside Claude Code ≠ Claude in the chat website. Same engine, different car. A practitioner's rule of thumb from <a href="https://www.sankara.net/ai/effective-coding-agents/book/html/ch-02-how-coding-agent-harnesses-work.html">the <em>Effective Coding Agents</em> book</a>: a production coding agent is roughly <strong>10% model, 90% harness</strong>. People who only argue about which model is smartest are debating engines while ignoring the car.</p>
+
+  <h2 id="harness-engineering">Harness engineering — the habit, then the discipline</h2>
+
+  <p><a href="../reference/glossary.html#harness-engineering">Harness engineering</a> started as a habit named by Mitchell Hashimoto (creator of Terraform):</p>
+
+  <div class="callout">
+    "Any time you find an agent makes a mistake, take the time to engineer a solution so the agent <strong>never makes that mistake again</strong>."
+  </div>
+
+  <p>Not a better prompt next time. Not switching models. A <em>permanent fix in the environment</em>: a rule file entry, a lint check, a test, a hook. The mistake becomes structurally impossible instead of politely discouraged. It's the third phase of working with AI (<a href="https://www.faros.ai/blog/harness-engineering">Faros</a>):</p>
+
+  <ol>
+    <li><strong>Prompt engineering</strong> (2022–24) — craft the perfect single instruction.</li>
+    <li><strong>Context engineering</strong> (2025) — curate what information the model sees.</li>
+    <li><strong>Harness engineering</strong> (2026) — architect the whole environment the agent works in.</li>
+  </ol>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    A brilliant new employee keeps deploying on Fridays and breaking prod. Prompt engineering is telling them "please don't deploy on Fridays" in every meeting. Harness engineering is <strong>removing their deploy permissions on Fridays</strong>. One is a hope; the other is a guarantee.
+  </div>
+
+  <h2 id="does-it-matter">Does the harness matter for coding results? Here's the receipt</h2>
+
+  <p>This isn't opinion — it's measurable. <a href="https://www.futurice.com/blog/harness-engineering">LangChain rebuilt only the harness</a> around their coding agent — three changes, model weights untouched — and jumped from <strong>52.8% to 66.5%</strong> on Terminal-Bench 2.0. Same brain, better car, +14 points. OpenAI has credited the harness (not the model) for shipping a million-line production application. This is why benchmark scores you see online always name <em>both</em>: "Claude X <em>in</em> Claude Code" — the harness is part of the result.</p>
+
+  <p><strong>And here's the part that makes this actionable for you:</strong> your repo is part of the harness. The agent's environment includes your project. You're doing harness engineering the moment you:</p>
+
+  <ul>
+    <li>Write an <code>AGENTS.md</code> / Cursor rule — "use TypeScript strict mode, run <code>pnpm test</code> before finishing" (what the agent <em>knows</em>);</li>
+    <li>Keep a fast test suite and strict linter — the agent's feedback loop, so it catches its own bugs (how truth is <em>verified</em>);</li>
+    <li>Add clear npm scripts and a good README — tools the agent can discover and run (what the agent <em>may do</em>).</li>
+  </ul>
+
+  <p>A repo with good tests and rules makes <em>every</em> model better at working on it. That's the cheapest performance upgrade in AI-assisted coding — and it's available to you today, as a beginner, no ML knowledge required.</p>
+
+  <h2 id="quiz">Check yourself — from memory</h2>
+
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> <a href="https://addyosmani.com/blog/agent-harness-engineering/">Agent Harness Engineering</a> by Addy Osmani — the clearest tour of what's inside a harness and why it's now the main event (~15 min). For depth later: LangChain's <a href="https://www.langchain.com/blog/the-anatomy-of-an-agent-harness">The Anatomy of an Agent Harness</a>.<br><br>
+    <strong>Next lesson candidates:</strong> build a tiny working agent in TypeScript end-to-end (you now know all the parts!), or context windows &amp; system prompts in depth.
+  </div>
+
+  <div class="ask-teacher">
+    Questions to ask your teacher in Cursor: "show me what a good AGENTS.md looks like for a Next.js repo", "what were LangChain's three harness changes?", "which parts of the Cursor harness can I customize?"
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "When the model 'calls' a tool, what really happens?",
+    options: [
+      "It runs the function by itself",
+      "It writes a request; you execute",
+      "It downloads code from the internet",
+      "It compiles the tool to binary"
+    ],
+    answer: 1,
+    explain: "The model only outputs an order ticket. The harness validates it (Zod!) and runs the real function — lesson 2's core fact."
+  },
+  {
+    q: "The agent loop stops when…",
+    options: [
+      "the model answers in plain text",
+      "the server times out the request",
+      "the user closes the browser tab",
+      "the tools return empty results twice"
+    ],
+    answer: 0,
+    explain: "Text instead of a tool call = goal reached. Plus safety caps like isStepCount(5) as a backstop."
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "What is the harness?",
+    options: [
+      "Everything around the model that isn't it",
+      "The neural network weights inside the model",
+      "A special prompt that improves the answers",
+      "The graphics card that runs the model"
+    ],
+    answer: 0,
+    explain: "Agent = Model + Harness. Loop, tools, system prompt, rules, permissions, sandbox, context management — if you're not the model, you're the harness."
+  },
+  {
+    q: "Which statement about Cursor and Claude Code is right?",
+    options: [
+      "They are harnesses wrapped around swappable models",
+      "They are models trained by their companies",
+      "They are compilers that build agent code",
+      "They are databases that store chat history"
+    ],
+    answer: 0,
+    explain: "Neither is a model. They're harnesses — same Claude feels different in each product because the car around the engine differs."
+  },
+  {
+    q: "What is harness engineering, per Mitchell Hashimoto?",
+    options: [
+      "Fix the environment so mistakes cannot recur",
+      "Retrain the model whenever it makes errors",
+      "Write longer prompts after every bad answer",
+      "Switch to a smarter model every release"
+    ],
+    answer: 0,
+    explain: "Every mistake becomes a permanent fix — a rule, test, or hook — so it's structurally impossible, not politely discouraged."
+  },
+  {
+    q: "What's the evidence that the harness matters for results?",
+    options: [
+      "Same model scored higher with better harness",
+      "Bigger models always beat any harness change",
+      "Harnesses only change how the UI looks",
+      "Benchmarks ignore the harness during every test"
+    ],
+    answer: 0,
+    explain: "LangChain: 52.8% → 66.5% on Terminal-Bench 2.0 by changing only the harness — three changes, model weights untouched."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>

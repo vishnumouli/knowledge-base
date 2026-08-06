@@ -14,6 +14,14 @@
   What goes into an agent's context window and why it matters. Use for: later lessons on context windows and memory.
 - [Docs: Vercel AI SDK](https://ai-sdk.dev/docs)
   The main TypeScript toolkit for calling LLMs and building agents in Next.js. Use for: the "build your first agent in TypeScript" phase of the mission.
+- [Article: "Agent Harness Engineering" — Addy Osmani](https://addyosmani.com/blog/agent-harness-engineering/)
+  The clearest tour of what's inside a harness (Agent = Model + Harness) and why it dominates results. Use for: harness concepts, the components list. (Also published on [O'Reilly Radar](https://www.oreilly.com/radar/agent-harness-engineering/).)
+- [Article: "The Anatomy of an Agent Harness" — LangChain](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness)
+  Component-by-component breakdown from a team that builds harnesses. Use for: deeper harness architecture when the building phase starts.
+- [Book chapter: "How Coding Agent Harnesses Work" — Effective Coding Agents](https://www.sankara.net/ai/effective-coding-agents/book/html/ch-02-how-coding-agent-harnesses-work.html)
+  Free online book chapter; the "10% model, 90% harness" framing and the dispatch→govern→pause→persist control sequence. Use for: understanding Cursor/Claude Code internals in depth.
+- [Article: "Harness Engineering: Making AI Coding Agents Work" — Faros AI](https://www.faros.ai/blog/harness-engineering)
+  The prompt → context → harness engineering timeline and Mitchell Hashimoto's founding habit. Use for: the discipline's history and the five harness layers.
 
 ## Wisdom (Communities)
 
