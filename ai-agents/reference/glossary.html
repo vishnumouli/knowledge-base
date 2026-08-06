@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agents — Glossary</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+  <span class="kicker">Reference · AI Agents</span>
+  <h1>Glossary</h1>
+  <p class="lede">The working vocabulary for this course. Every lesson uses these terms exactly as defined here.</p>
+
+  <table>
+    <thead><tr><th style="width: 11rem">Term</th><th>Definition</th></tr></thead>
+    <tbody>
+      <tr id="llm"><td><strong>LLM</strong></td>
+        <td>Large Language Model. A model (GPT, Claude, Gemini) that takes text in and predicts text out. On its own it is a pure function: no memory between calls, no ability to <em>do</em> anything — it can only respond.</td></tr>
+      <tr id="prompt"><td><strong>Prompt</strong></td>
+        <td>The text you send to an LLM. The input of the function call.</td></tr>
+      <tr id="system-prompt"><td><strong>System prompt</strong></td>
+        <td>Hidden instructions sent before the user's message that tell the model how to behave ("You are a helpful coding assistant. Always use TypeScript…"). Every coding agent has a large one you never see.</td></tr>
+      <tr id="context-window"><td><strong>Context window</strong></td>
+        <td>The maximum amount of text an LLM can "see" in a single call — its working memory. Everything (system prompt, conversation, tool results) must fit inside it.</td></tr>
+      <tr id="tool"><td><strong>Tool</strong> (function calling)</td>
+        <td>A function your code exposes to the LLM, described by a name, a description, and a typed parameter schema. The LLM can't run it — it <em>requests</em> it, and your code executes it and sends the result back.</td></tr>
+      <tr id="agent"><td><strong>Agent</strong></td>
+        <td>"An LLM agent runs tools in a loop to achieve a goal" (<a href="https://simonwillison.net/2025/Sep/18/agents/">Simon Willison</a>). The model decides which tools to call, sees each result, and keeps going until the goal is met.</td></tr>
+      <tr id="agent-loop"><td><strong>Agent loop</strong></td>
+        <td>The <code>while</code> loop at the heart of every agent: call the LLM → if it requested tools, run them and append the results → repeat until the LLM answers with text instead of a tool request.</td></tr>
+      <tr id="harness"><td><strong>Harness</strong></td>
+        <td>The ordinary software wrapped around the LLM: the code that runs the loop, executes tools, manages the conversation, and enforces safety limits. Cursor and Claude Code are harnesses.</td></tr>
+      <tr id="workflow"><td><strong>Workflow</strong></td>
+        <td>LLM calls chained through <em>predefined code paths that you wrote</em>. You own the control flow; the model just fills in each step. Contrast with an agent, where the model owns the control flow (<a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic</a>).</td></tr>
+      <tr id="coding-agent"><td><strong>Coding agent</strong></td>
+        <td>An agent whose tools let it both <em>write and execute</em> code — read/edit files, run tests, use the shell. Examples: Cursor's agent, Claude Code, OpenAI Codex.</td></tr>
+      <tr id="terminal-agent"><td><strong>Terminal agent</strong> (CLI agent)</td>
+        <td>A coding agent that lives in your terminal instead of an editor — you chat with it in the shell and its main tool is running shell commands. Examples: Claude Code, Gemini CLI, Cursor CLI.</td></tr>
+      <tr id="browser-agent"><td><strong>Browser agent</strong></td>
+        <td>An agent whose tools drive a real web browser: navigate, click, type, read pages. Example: ChatGPT agent mode.</td></tr>
+      <tr id="multi-agent"><td><strong>Multi-agent system</strong></td>
+        <td>Several agents working together, usually one "lead" agent delegating subtasks to specialized subagents that run in parallel (<a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic's research system</a>).</td></tr>
+      <tr id="hitl"><td><strong>Human-in-the-loop</strong></td>
+        <td>Checkpoints where the agent pauses and asks a human before acting — e.g. Cursor asking before running a risky terminal command.</td></tr>
+      <tr id="mcp"><td><strong>MCP</strong></td>
+        <td>Model Context Protocol. A standard way to package tools so any agent can plug them in — think "USB port for agent tools." You'll meet it when building.</td></tr>
+    </tbody>
+  </table>
+
+  <p class="footnote">Sources: <a href="https://simonwillison.net/2025/Sep/18/agents/">Simon Willison on the agent definition</a>, <a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic's "Building Effective AI Agents"</a>, <a href="https://simonwillison.net/guides/agentic-engineering-patterns/how-coding-agents-work/">"How coding agents work"</a>.</p>
+</div>
+</body>
+</html>

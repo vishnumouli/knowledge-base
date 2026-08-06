@@ -1,0 +1,234 @@
+/* Shared course stylesheet — linked by every lesson and reference doc. */
+
+:root {
+  --ink: #1a1a1a;
+  --ink-soft: #4a4a44;
+  --paper: #fffff8;
+  --accent: #a5292a;
+  --accent-soft: #f3e5e5;
+  --rule: #e0ddd0;
+  --code-bg: #f4f2e9;
+  --good: #2c6e49;
+  --good-soft: #e3efe8;
+  --bad: #a5292a;
+  --bad-soft: #f7e6e6;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 17px; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Charter, Georgia, 'Times New Roman', serif;
+  line-height: 1.65;
+}
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 6rem;
+}
+
+/* ---- Typography ---- */
+
+h1, h2, h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 { font-size: 2.1rem; margin: 0.5rem 0 0.25rem; }
+h2 { font-size: 1.45rem; margin: 2.75rem 0 0.75rem; }
+h3 { font-size: 1.1rem;  margin: 2rem 0 0.5rem; }
+
+h2 {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.35rem;
+}
+
+p { margin: 0.9rem 0; }
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+
+.kicker {
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lede {
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+  margin-top: 0.4rem;
+}
+
+.meta {
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-bottom: 2rem;
+}
+
+/* ---- Analogy + callout boxes ---- */
+
+.analogy {
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  padding: 0.9rem 1.1rem;
+  margin: 1.4rem 0;
+  border-radius: 0 8px 8px 0;
+}
+.analogy .label {
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.callout {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 1.4rem 0;
+}
+
+.definition {
+  font-size: 1.25rem;
+  text-align: center;
+  font-style: italic;
+  margin: 2rem 0;
+  padding: 1.2rem;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+
+/* ---- Code ---- */
+
+pre, code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.83rem;
+}
+
+code {
+  background: var(--code-bg);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  line-height: 1.55;
+}
+pre code { background: none; padding: 0; }
+
+.code-comment { color: #7a7768; }
+.code-keyword { color: #a5292a; }
+.code-string  { color: #2c6e49; }
+
+/* ---- Tables ---- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.4rem 0;
+  font-size: 0.92rem;
+}
+th {
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: left;
+  color: var(--ink-soft);
+  border-bottom: 2px solid var(--ink);
+  padding: 0.45rem 0.6rem;
+}
+td {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.55rem 0.6rem;
+  vertical-align: top;
+}
+
+/* ---- Quiz (used by quiz.js) ---- */
+
+.quiz {
+  margin: 1.6rem 0;
+  font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+.quiz-question {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  background: #fff;
+}
+.quiz-question .q-text { font-weight: 600; margin: 0 0 0.7rem; }
+.quiz-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.92rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  margin: 0.35rem 0;
+  cursor: pointer;
+}
+.quiz-option:hover:not(:disabled) { border-color: var(--ink-soft); }
+.quiz-option:disabled { cursor: default; opacity: 0.75; }
+.quiz-option.correct   { background: var(--good-soft); border-color: var(--good); opacity: 1; }
+.quiz-option.incorrect { background: var(--bad-soft);  border-color: var(--bad);  opacity: 1; }
+.quiz-feedback {
+  font-size: 0.88rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  display: none;
+}
+.quiz-feedback.show-good { display: block; background: var(--good-soft); color: var(--good); }
+.quiz-feedback.show-bad  { display: block; background: var(--bad-soft);  color: var(--bad); }
+.quiz-score {
+  font-weight: 600;
+  margin-top: 0.5rem;
+  display: none;
+}
+.quiz-score.show { display: block; }
+
+/* ---- Footer nav / reminders ---- */
+
+.next-up, .ask-teacher {
+  border: 1px dashed var(--ink-soft);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 2rem 0 0;
+  font-size: 0.95rem;
+}
+
+.footnote { font-size: 0.85rem; color: var(--ink-soft); }
+
+/* ---- Print ---- */
+
+@media print {
+  html { font-size: 11.5pt; }
+  .page { max-width: none; padding: 0; }
+  .quiz, .ask-teacher { display: none; }
+  a { color: var(--ink); }
+}

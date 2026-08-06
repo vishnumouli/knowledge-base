@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 — What is an AI Agent?</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 1 · AI Agents</span>
+  <h1>What is an AI Agent?</h1>
+  <p class="lede">One sentence, one analogy, and one TypeScript loop — that's genuinely all it takes.</p>
+  <p class="meta">~7 minutes · then a 4-question quiz · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="the-consultant">Start with what an LLM is <em>not</em></h2>
+
+  <p>You already know ChatGPT. Under the hood it's an <a href="../reference/glossary.html#llm">LLM</a> — a model that takes text in and produces text out. Here's the crucial thing beginners miss: on its own, an LLM is completely powerless. It cannot browse the web, read your files, run code, or remember your last conversation. It can only <em>respond</em>.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    Imagine the world's smartest consultant locked in a soundproof room. No phone, no laptop, no internet — just a mail slot in the door. You slide a question in; she slides brilliant advice out. She can <em>tell you</em> how to fix your server, but she cannot fix it. That's a plain LLM.
+  </div>
+
+  <p>In TypeScript terms, an LLM is close to a pure function:</p>
+
+<pre><code><span class="code-comment">// A plain LLM: text in, text out. No side effects. No memory.</span>
+<span class="code-keyword">const</span> reply: <span class="code-keyword">string</span> = <span class="code-keyword">await</span> llm(<span class="code-string">"How do I fix this failing test?"</span>);
+<span class="code-comment">// It can only TALK about fixing the test. It cannot fix it.</span></code></pre>
+
+  <h2 id="definition">Now, the agent</h2>
+
+  <p>An agent is what you get when you give that consultant hands. The whole industry has converged on one definition (<a href="https://simonwillison.net/2025/Sep/18/agents/">Simon Willison</a>, and <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic uses the same one</a>):</p>
+
+  <div class="definition">An LLM agent runs <strong>tools</strong> in a <strong>loop</strong> to achieve a <strong>goal</strong>.</div>
+
+  <p>Three words carry all the weight:</p>
+  <ul>
+    <li><strong>Tools</strong> — real functions your code exposes to the model: <code>readFile()</code>, <code>runTests()</code>, <code>searchWeb()</code>. The model can't run them itself; it <em>requests</em> one, your code runs it, and you send the result back. (In the analogy: you gave the consultant a phone and a laptop.)</li>
+    <li><strong>Loop</strong> — the model sees each tool's result and decides what to do next, over and over. Not one call — a conversation between the model and reality.</li>
+    <li><strong>Goal</strong> — the loop stops when the job is done. Otherwise it's an infinite loop, not an agent.</li>
+  </ul>
+
+  <p>And here's the part that should make you feel at home — <a href="https://simonwillison.net/guides/agentic-engineering-patterns/how-coding-agents-work/">the core of every agent is just a <code>while</code> loop</a>:</p>
+
+<pre><code><span class="code-comment">// The agent loop — the heart of Cursor, Claude Code, all of them.</span>
+<span class="code-keyword">const</span> messages = [{ role: <span class="code-string">"user"</span>, content: <span class="code-string">"Fix the failing test in auth.ts"</span> }];
+
+<span class="code-keyword">while</span> (<span class="code-keyword">true</span>) {
+  <span class="code-keyword">const</span> response = <span class="code-keyword">await</span> llm(messages, tools);  <span class="code-comment">// tools = readFile, editFile, runTests…</span>
+
+  <span class="code-keyword">if</span> (response.type === <span class="code-string">"text"</span>) <span class="code-keyword">break</span>;         <span class="code-comment">// goal reached — model answered in words</span>
+
+  <span class="code-comment">// Model asked to use a tool. WE run it, and show it the result.</span>
+  <span class="code-keyword">const</span> result = <span class="code-keyword">await</span> runTool(response.toolName, response.args);
+  messages.push({ role: <span class="code-string">"tool"</span>, content: result });
+}</code></pre>
+
+  <p>That's it. The model might call <code>runTests()</code>, see the error, call <code>readFile("auth.ts")</code>, spot the bug, call <code>editFile(...)</code>, call <code>runTests()</code> again, see green, and stop. <strong>The model decides the order — nobody scripted those steps.</strong> The wrapper code that runs this loop safely is called the <a href="../reference/glossary.html#harness">harness</a>.</p>
+
+  <h2 id="taxonomy">Agent vs. workflow — the distinction that actually matters</h2>
+
+  <p><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic's essay</a> draws the line every professional uses. It's about <em>who owns the control flow</em>:</p>
+
+  <table>
+    <thead><tr><th></th><th>What it is</th><th>Analogy</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Task</strong></td>
+        <td>One LLM call. "Summarize this." "Classify that."</td>
+        <td>A vending machine: one input, one output.</td>
+      </tr>
+      <tr>
+        <td><strong>Workflow</strong></td>
+        <td>Several LLM calls chained through steps <em>you</em> hardcoded: transcribe → summarize → email.</td>
+        <td>An assembly line: smart workers, but the conveyor belt (your code) decides the order.</td>
+      </tr>
+      <tr>
+        <td><strong>Agent</strong></td>
+        <td>The <em>model</em> decides which tool to use next, based on what just happened.</td>
+        <td>A trusted new employee: you give a goal and a laptop, they figure out the steps.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Lots of products marketed as "agents" are really workflows. Now you can tell the difference: <em>if the developer wrote the steps, it's a workflow; if the model chooses them at runtime, it's an agent.</em></p>
+
+  <h2 id="flavors">"Coding agent"? "Terminal agent"? — they're all the same loop</h2>
+
+  <p>Every "type" of agent is just the same loop with a different <strong>toolbox</strong>:</p>
+
+  <table>
+    <thead><tr><th>Flavor</th><th>Toolbox</th><th>Real examples</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="../reference/glossary.html#coding-agent"><strong>Coding agent</strong></a></td>
+        <td>Read/edit files, run tests, execute shell commands. The defining tool: <em>it can run code</em>, so it can check its own work.</td>
+        <td>Cursor's agent (what you're talking to right now), Claude Code, OpenAI Codex, GitHub Copilot agent</td>
+      </tr>
+      <tr>
+        <td><a href="../reference/glossary.html#terminal-agent"><strong>Terminal agent</strong></a></td>
+        <td>A coding agent that lives in your shell instead of an editor — its primary tool is running terminal commands.</td>
+        <td>Claude Code, Gemini CLI, Cursor CLI</td>
+      </tr>
+      <tr>
+        <td><a href="../reference/glossary.html#browser-agent"><strong>Browser agent</strong></a></td>
+        <td>Drives a real browser: navigate, click, type, read pages.</td>
+        <td>ChatGPT agent mode</td>
+      </tr>
+      <tr>
+        <td><strong>Research agent</strong></td>
+        <td>Web search, fetch pages, take notes — often <a href="../reference/glossary.html#multi-agent">many agents in parallel</a>.</td>
+        <td>ChatGPT / Claude / Gemini "Deep Research"</td>
+      </tr>
+      <tr>
+        <td><strong>Support agent</strong></td>
+        <td>Look up orders, read docs, issue refunds — with tight limits and <a href="../reference/glossary.html#hitl">human sign-off</a> on risky actions.</td>
+        <td>Customer-service bots at e-commerce companies</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    Same employee, different desk. Put them at a desk with an IDE → coding agent. A desk with only a terminal → terminal agent. A desk with a browser → browser agent. The <em>brain</em> (LLM) and the <em>loop</em> never change — only the tools on the desk do.
+  </div>
+
+  <h2 id="when">When do you build an agent?</h2>
+
+  <p>This is the question you'll face as a builder, and <a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic's answer</a> is refreshingly boring: <strong>use the simplest thing that works.</strong></p>
+
+  <ul>
+    <li><strong>Steps predictable?</strong> ("every upload: transcribe, summarize, store") → build a <strong>workflow</strong>. Cheaper, faster, easier to debug.</li>
+    <li><strong>Steps unpredictable?</strong> ("find why checkout is broken and fix it" — could take 3 steps or 30, different every time) → that's <strong>agent</strong> territory. You can't hardcode a path you can't predict.</li>
+    <li><strong>One more filter:</strong> agents burn tokens (money) and make mistakes, so the task must be valuable enough to justify the cost, and errors must be cheap to catch. Coding is the star use case precisely because tests and compilers catch mistakes automatically.</li>
+  </ul>
+
+  <h2 id="quiz">Check yourself — from memory, no scrolling back</h2>
+
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> read <a href="https://www.anthropic.com/engineering/building-effective-agents">Building Effective AI Agents</a> (Anthropic) — the single best essay on this topic, and the origin of most ideas in this lesson. ~15 minutes.<br><br>
+    <strong>Next lesson candidates:</strong> how tool/function calling <em>actually</em> works (with real TypeScript), or the anatomy of a coding agent like Cursor. Also see the <a href="../reference/glossary.html">glossary</a>.
+  </div>
+
+  <div class="ask-teacher">
+    Anything unclear? Ask your teacher (the agent in Cursor) follow-up questions — "why can't the LLM just run the tools itself?", "show me a real tool definition in TypeScript" — that's exactly what it's for.
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "What turns a plain LLM into an agent?",
+    options: [
+      "It talks in a friendly voice",
+      "It runs tools in a loop",
+      "It stores data in a database",
+      "It writes code in every language"
+    ],
+    answer: 1,
+    explain: "The definition: an LLM agent runs tools in a loop to achieve a goal. Tools give it hands; the loop lets it react to results."
+  },
+  {
+    q: "You hardcode the steps: transcribe → summarize → email. What did you build?",
+    options: [
+      "An agent",
+      "A workflow",
+      "A chatbot",
+      "A compiler"
+    ],
+    answer: 1,
+    explain: "You own the control flow, so it's a workflow. It becomes an agent only when the model chooses the steps at runtime."
+  },
+  {
+    q: "What is the defining tool of a coding agent?",
+    options: [
+      "A tool that draws diagrams",
+      "A tool that sends emails",
+      "A tool that executes code",
+      "A tool that plays sounds"
+    ],
+    answer: 2,
+    explain: "Code execution (running tests, shell commands) lets it verify its own work and iterate — that's what makes coding agents so effective."
+  },
+  {
+    q: "When is an agent the right choice over a workflow?",
+    options: [
+      "When the task is exactly the same",
+      "When you need the answer very fast",
+      "When steps cannot be predicted in advance",
+      "When the budget is extremely small anyway"
+    ],
+    answer: 2,
+    explain: "Agents fit open-ended problems where you can't hardcode a path. Predictable steps → workflow (cheaper, faster, easier to debug)."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>
