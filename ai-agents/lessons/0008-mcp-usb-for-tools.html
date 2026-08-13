@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 8 — MCP, the USB port for tools</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 8 · AI Agents</span>
+  <h1>MCP — the USB port for tools</h1>
+  <p class="lede">You already know tools. MCP is how those tools arrive from <em>outside</em> your agent file — a standard plug, not a custom cable each time.</p>
+  <p class="meta">~11 minutes · <a href="0007-agent-skills.html">← lesson 7</a> · <a href="../reference/mcp.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="warmup">Warm-up — from lesson 7, no peeking</h2>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="why">The problem MCP solves</h2>
+
+  <p>In lesson 5 you wrote <code>weather</code> and <code>writeNote</code> <em>inside</em> <code>agent.ts</code>. That works for one app. Now imagine: GitHub issues, your Supabase database, Slack, a browser, Stripe… If every coding agent (Cursor, Claude Code, Codex) had to ship a custom integration for each, you'd live in adapter hell.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    Before USB, every printer had its own weird cable. Buy a new computer, buy a new cable. <strong>USB</strong> is one plug shape: any printer, any computer. <a href="https://modelcontextprotocol.io">MCP (Model Context Protocol)</a> is USB for agent tools. Write the server once; Cursor, Claude, Codex, and your own <code>ToolLoopAgent</code> can all plug in.
+  </div>
+
+  <p>You've been using this all course. When I call <code>move_agent_to_root</code> or list MCP tools, that's an MCP <em>server</em> exposing functions. Same three parts as lesson 2: name, description, schema — just delivered over a protocol instead of an object in your file.</p>
+
+  <h2 id="cast">Three roles — one picture</h2>
+
+  <p>From the <a href="https://modelcontextprotocol.io/docs/learn/server-concepts">MCP docs</a>:</p>
+
+  <table>
+    <thead><tr><th>Role</th><th>What it is</th><th>In your life</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Host</strong></td><td>The app you talk to</td><td>Cursor (or Claude Desktop, or your Next.js app)</td></tr>
+      <tr><td><strong>Client</strong></td><td>A connector <em>inside</em> the host, one per server</td><td>Cursor's MCP client talking to GitHub</td></tr>
+      <tr><td><strong>Server</strong></td><td>A program that exposes tools / data</td><td><code>npx some-mcp-server</code>, or a remote URL</td></tr>
+    </tbody>
+  </table>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    The <strong>host</strong> is your laptop. Each <strong>client</strong> is one USB port in use. Each <strong>server</strong> is a device on the other end of the cable (printer, drive, camera). One laptop, many ports, many devices — they don't need to know about each other.
+  </div>
+
+  <p>Two ways the cable runs (<a href="https://cursor.com/docs/mcp">Cursor MCP docs</a>):</p>
+  <ul>
+    <li><strong>stdio</strong> — Cursor starts a local process (<code>npx …</code>) and talks over stdin/stdout. Like a USB device plugged into this machine.</li>
+    <li><strong>HTTP</strong> — Cursor calls a URL. Like a network printer.</li>
+  </ul>
+
+  <h2 id="three">What a server can expose</h2>
+
+  <p>Three building blocks. Only the first one is the lesson-2 tool you already know:</p>
+
+  <table>
+    <thead><tr><th>Block</th><th>Who decides to use it</th><th>Think of it as</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Tools</strong></td><td>The <em>model</em></td><td>Hands. "Search flights", "create issue". Same as <code>tool({ execute })</code>.</td></tr>
+      <tr><td><strong>Resources</strong></td><td>The <em>app</em> (or you picking context)</td><td>Read-only files on a shelf. "Here's the schema", "here's the doc."</td></tr>
+      <tr><td><strong>Prompts</strong></td><td>The <em>user</em> (you type <code>/</code>)</td><td>A saved recipe card from the server author. "Plan a vacation" with fields to fill.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Discovery is a list; calling is a name + arguments. That's the same <strong>hash map</strong> as lesson 5: <code>tools/list</code> fills the map, <code>tools/call</code> does <code>map[name](args)</code> in O(1). The model still never runs the function — the <em>server</em> does, then the host puts the result back on the desk.</p>
+
+  <div id="stepper"></div>
+
+  <h2 id="decide">Rule vs skill vs MCP vs a tool you wrote</h2>
+
+  <table>
+    <thead><tr><th>Need</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Always-true convention</td><td>AGENTS.md / rule</td></tr>
+      <tr><td>A repeatable workflow</td><td>Skill</td></tr>
+      <tr><td>A function this one app owns</td><td>A <code>tool()</code> in your <code>ToolLoopAgent</code></td></tr>
+      <tr><td>A capability many agents should share (GitHub, DB, Slack)</td><td><strong>MCP server</strong></td></tr>
+    </tbody>
+  </table>
+
+  <p>A skill can <em>tell</em> the agent to use an MCP tool ("list GitHub issues, then open a PR"). MCP does not replace skills. USB printers still need a recipe for "print the wedding invites."</p>
+
+  <h2 id="cursor">How you plug one into Cursor</h2>
+
+  <p>Easiest: <strong>Customize</strong> in the sidebar → MCP / Marketplace → one-click install.</p>
+  <p>Or a file, project-level <code>.cursor/mcp.json</code> or user-level <code>~/.cursor/mcp.json</code>:</p>
+
+<pre><code>{
+  <span class="code-string">"mcpServers"</span>: {
+    <span class="code-string">"github"</span>: {
+      <span class="code-string">"command"</span>: <span class="code-string">"npx"</span>,
+      <span class="code-string">"args"</span>: [<span class="code-string">"-y"</span>, <span class="code-string">"@modelcontextprotocol/server-github"</span>],
+      <span class="code-string">"env"</span>: { <span class="code-string">"GITHUB_PERSONAL_ACCESS_TOKEN"</span>: <span class="code-string">"…"</span> }
+    }
+  }
+}</code></pre>
+
+  <p>That's stdio: Cursor spawns the process. For a remote server you'd use <code>"url": "https://…/mcp"</code> instead of <code>command</code>.</p>
+
+  <p><strong>Safety:</strong> an MCP tool can write to the real world (issues, emails, databases). Cursor will often ask before running one — that's <a href="../reference/glossary.html#hitl">human-in-the-loop</a> from lesson 1. Don't paste secrets into chat; put them in <code>env</code> or OAuth. Treat a new MCP server like installing a browser extension: only from sources you trust.</p>
+
+  <h2 id="not-yet">What this lesson is not</h2>
+
+  <p>We are <em>not</em> writing a custom MCP server today. That's a later build (TypeScript SDK, <code>tools/list</code> + <code>tools/call</code>). Today you need to <strong>recognize the plug, know when to use it, and know where Cursor keeps the cable</strong>.</p>
+
+  <h2 id="quiz">Check yourself — from memory</h2>
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> <a href="https://modelcontextprotocol.io/docs/learn/server-concepts">Understanding MCP servers</a> and <a href="https://cursor.com/docs/mcp">Cursor MCP</a>. Print the <a href="../reference/mcp.html">cheat sheet</a>.<br><br>
+    <strong>Homework:</strong> in Cursor, open <strong>Customize → MCP</strong> (or Settings → MCP). Write down every server already connected. For each, guess: tools, resources, or both? That's your real USB hub.<br><br>
+    <strong>Next lesson candidates:</strong> RAG as a tool on the playground agent, or write a tiny MCP server in TypeScript.
+  </div>
+
+  <div class="ask-teacher">
+    Ask your teacher: "what's the difference between an MCP resource and RAG?", "should GitHub be a skill or an MCP?", "show me a 20-line MCP server in TypeScript."
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/loop-stepper.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "A skill loads its full SKILL.md when…",
+    options: [
+      "Cursor starts, for every skill at once",
+      "The description matches, or you type /name",
+      "The user opens any TypeScript file",
+      "Zod finishes validating the input schema"
+    ],
+    answer: 1,
+    explain: "Progressive disclosure: catalog first, body only on match or slash command."
+  },
+  {
+    q: "Always-true conventions belong in…",
+    options: ["a skill folder", "AGENTS.md or a rule", "an MCP server", "the vector database"],
+    answer: 1,
+    explain: "Invariant law = rules. Skills = workflows. MCP = shared tools. Don't mix the layers."
+  }
+]);
+
+renderLoopStepper(document.getElementById('stepper'), [
+  {
+    who: 'harness',
+    title: 'Host starts the client, client lists tools',
+    detail: 'Cursor (host) opens a connection. The MCP client asks the server: tools/list. Descriptions land on the menu — same as lesson 2.',
+    code: 'tools/list  →  [ { name: "create_issue", inputSchema: … } ]'
+  },
+  {
+    who: 'user',
+    title: 'You ask for something in the real world',
+    detail: '"Open a GitHub issue for this bug." The model cannot hit GitHub by itself.',
+    code: '"Open a GitHub issue for this login bug."'
+  },
+  {
+    who: 'llm',
+    title: 'Order ticket — still just text',
+    detail: 'The model picks create_issue off the MCP menu. Same restaurant as lesson 2. Nothing has executed yet.',
+    code: '{ name: "create_issue", arguments: { title: "Login 500", … } }'
+  },
+  {
+    who: 'harness',
+    title: 'Host may ask you first, then tools/call',
+    detail: 'Human-in-the-loop. If you approve, the client sends tools/call. The SERVER runs GitHub\'s API, not the model.',
+    code: 'tools/call  →  { url: "https://github.com/…/issues/42" }'
+  },
+  {
+    who: 'llm',
+    title: 'Result goes back on the desk',
+    detail: 'Working memory (lesson 4). The model can now answer you with the issue URL — or call another tool.',
+    code: '"Opened issue #42: …"'
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "MCP is best described as…",
+    options: [
+      "A USB-style standard for plugging tools into agents",
+      "A new language model trained by Anthropic",
+      "A vector database Cursor ships by default",
+      "The while-loop inside ToolLoopAgent"
+    ],
+    answer: 0,
+    explain: "Write the server once; many hosts (Cursor, Claude, your app) can plug in. The loop and the model stay the same."
+  },
+  {
+    q: "In MCP, who is the host?",
+    options: [
+      "The GitHub API on the public internet",
+      "The app you chat with, like Cursor",
+      "The JSON schema on each tool",
+      "The pnpm script in package.json"
+    ],
+    answer: 1,
+    explain: "Host = Cursor. Client = connector inside Cursor. Server = the program that actually runs create_issue."
+  },
+  {
+    q: "MCP tools vs resources: who is meant to trigger tools?",
+    options: [
+      "The user, by clicking a slash command only",
+      "The model, by choosing from the menu",
+      "Git, during every commit automatically",
+      "Zod, when a schema fails validation"
+    ],
+    answer: 1,
+    explain: "Tools are model-controlled (hands). Resources are app/user-selected context (shelf). Prompts are user-picked templates."
+  },
+  {
+    q: "You need GitHub issues in Cursor AND in Claude Code. Best layer?",
+    options: [
+      "Copy-paste a tool() into every agent.ts",
+      "An MCP server both hosts can plug into",
+      "A 200-line alwaysApply Cursor rule",
+      "A skill with no tools, only English steps"
+    ],
+    answer: 1,
+    explain: "Shared capability across harnesses = MCP. A skill can then teach the workflow that uses those GitHub tools."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>

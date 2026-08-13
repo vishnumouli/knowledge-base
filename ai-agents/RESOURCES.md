@@ -38,6 +38,10 @@
   SKILL.md frontmatter, directories, progressive loading, `/migrate-to-skills`. Use for: writing project or user skills.
 - [Spec: Agent Skills](https://agentskills.io)
   Open standard for portable skill folders. Use for: the format that works across Cursor, Claude Code, Codex, Copilot.
+- [Docs: MCP server concepts](https://modelcontextprotocol.io/docs/learn/server-concepts)
+  Tools vs resources vs prompts; host/client/server. Use for: what MCP actually is.
+- [Docs: Cursor MCP](https://cursor.com/docs/mcp)
+  `mcp.json`, stdio vs URL, marketplace install. Use for: plugging a server into Cursor.
 
 ## Wisdom (Communities)
 

@@ -48,7 +48,9 @@
       <tr id="hitl"><td><strong>Human-in-the-loop</strong></td>
         <td>Checkpoints where the agent pauses and asks a human before acting — e.g. Cursor asking before running a risky terminal command.</td></tr>
       <tr id="mcp"><td><strong>MCP</strong></td>
-        <td>Model Context Protocol. A standard way to package tools so any agent can plug them in — think "USB port for agent tools." You'll meet it when building.</td></tr>
+        <td>Model Context Protocol. USB-style open standard for plugging tool servers into many agent hosts. Host = Cursor; client = connector inside the host; server = the program that runs the tools. (<a href="https://modelcontextprotocol.io">Spec</a>.)</td></tr>
+      <tr id="mcp-server"><td><strong>MCP server</strong></td>
+        <td>A program that exposes <em>tools</em> (model-called), <em>resources</em> (read-only context), and/or <em>prompts</em> (user-picked templates) over stdio or HTTP.</td></tr>
       <tr id="context-engineering"><td><strong>Context engineering</strong></td>
         <td>Curating the smallest set of high-signal tokens for the context window at each step — deciding what goes on "the desk" (<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic</a>).</td></tr>
       <tr id="compaction"><td><strong>Compaction</strong></td>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP — Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+  <span class="kicker">Reference · AI Agents</span>
+  <h1>MCP Cheat Sheet</h1>
+  <p class="lede">Compressed from <a href="../lessons/0008-mcp-usb-for-tools.html">lesson 8</a>. Print-friendly.</p>
+
+  <h2>One line</h2>
+  <p>MCP (Model Context Protocol) is a USB-style open standard: write a tool server once, plug it into many agent hosts. Official: <a href="https://modelcontextprotocol.io">modelcontextprotocol.io</a>.</p>
+
+  <h2>Cast</h2>
+  <table>
+    <thead><tr><th>Role</th><th>Meaning</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Host</td><td>App you talk to</td><td>Cursor</td></tr>
+      <tr><td>Client</td><td>Connector inside the host (1 per server)</td><td>Cursor's MCP client</td></tr>
+      <tr><td>Server</td><td>Program that exposes tools/data</td><td><code>npx …</code> or a URL</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Cable types</h2>
+  <ul>
+    <li><strong>stdio</strong> — host starts a local process, talks over stdin/stdout</li>
+    <li><strong>HTTP</strong> — host calls a remote <code>url</code></li>
+  </ul>
+
+  <h2>Three primitives</h2>
+  <table>
+    <thead><tr><th>Block</th><th>Who triggers it</th><th>Like</th></tr></thead>
+    <tbody>
+      <tr><td>Tools</td><td>Model</td><td>Hands (<code>tools/list</code>, <code>tools/call</code>)</td></tr>
+      <tr><td>Resources</td><td>App / you picking context</td><td>Read-only shelf</td></tr>
+      <tr><td>Prompts</td><td>User (often via <code>/</code>)</td><td>Saved templates from the server</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Layer picker</h2>
+  <ul>
+    <li>Always-true convention → AGENTS.md / rule</li>
+    <li>Repeatable workflow → skill</li>
+    <li>Function owned by one app → <code>tool()</code> in your agent</li>
+    <li>Capability many hosts should share → MCP server</li>
+  </ul>
+
+  <h2>Cursor config</h2>
+  <p>Customize sidebar, or <code>.cursor/mcp.json</code> / <code>~/.cursor/mcp.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "name": {
+      "command": "npx",
+      "args": ["-y", "some-server"],
+      "env": { "API_KEY": "…" }
+    }
+  }
+}</code></pre>
+  <p>Remote: <code>"url": "https://…/mcp"</code> instead of <code>command</code>.</p>
+
+  <h2>Safety</h2>
+  <p>MCP tools can change the real world. Expect approval prompts. Don't paste secrets in chat. Install servers like browser extensions — trust the source.</p>
+
+  <p class="footnote">Sources: <a href="https://modelcontextprotocol.io/docs/learn/server-concepts">MCP server concepts</a> · <a href="https://cursor.com/docs/mcp">Cursor MCP</a></p>
+</div>
+</body>
+</html>
