@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 7 — Agent Skills</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 7 · AI Agents</span>
+  <h1>Agent Skills</h1>
+  <p class="lede">Rules sit on the desk all day. Skills live in a drawer — the agent only pulls the card when the job matches.</p>
+  <p class="meta">~11 minutes · <a href="0006-agents-md-and-cursor-rules.html">← lesson 6</a> · <a href="../reference/agent-skills.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="warmup">Warm-up — from lesson 6, no peeking</h2>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="problem">The problem skills solve</h2>
+
+  <p>In lesson 6 you put house rules in <code>AGENTS.md</code>. That is correct for things that are <em>always</em> true: "use pnpm", "no <code>any</code>". Dump a 200-line deploy checklist in there and you have stuffed the <a href="../reference/glossary.html#context-window">desk</a> (lesson 4) even when the user is fixing a CSS typo. Tokens spent on unused instructions are tokens stolen from the actual code.</p>
+
+  <p>A <strong>skill</strong> is a packaged how-to that the agent loads <em>only when the task matches</em>. Same procedural memory as <code>instructions</code> / <code>AGENTS.md</code> — different loading strategy. That strategy has a name: <strong>progressive disclosure</strong>.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    A restaurant kitchen. <strong>Rules</strong> are the health-code posters on every wall (always visible). <strong>Skills</strong> are recipe cards in a drawer. At open, the cook only sees the <em>index tabs</em>: "Carbonara", "Tiramisu". When an order for carbonara comes in, they pull that one card. They do not memorize the entire cookbook before the first table.
+  </div>
+
+  <p>You've been on the receiving end of this all course: the <code>teach</code> skill is why these lessons exist as HTML files in a folder. I didn't load "how to teach" into every chat on Earth — only when you typed <code>/teach</code> or asked to learn.</p>
+
+  <h2 id="disclosure">Three levels — lazy loading for context</h2>
+
+  <p>If you know React <code>React.lazy</code> / next.js dynamic imports, you already know the algorithm. Don't ship the whole bundle; load a chunk when the route matches.</p>
+
+  <table>
+    <thead><tr><th>Level</th><th>What loads</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1. Discovery</strong></td><td>Only <code>name</code> + <code>description</code> of every skill</td><td>Cheap. You can have dozens.</td></tr>
+      <tr><td><strong>2. Activation</strong></td><td>The full <code>SKILL.md</code> body</td><td>Paid only when the description matches the task (or you type <code>/skill-name</code>).</td></tr>
+      <tr><td><strong>3. On demand</strong></td><td>Linked <code>references/</code>, <code>scripts/</code>, <code>assets/</code></td><td>Paid only if the skill says "now read this file / run this script."</td></tr>
+    </tbody>
+  </table>
+
+  <p>The catalog at level 1 is a <strong>hash map</strong>: skill name → one-line description. The agent searches that map for a match. A vague description is a missing index entry — the skill never fires. That's why the description must include both <em>what</em> it does and <em>when</em> to use it (<a href="https://cursor.com/docs/skills">Cursor Skills docs</a>).</p>
+
+  <div id="stepper"></div>
+
+  <h2 id="vs-rules">Rule vs skill vs tool — pick one</h2>
+
+  <table>
+    <thead><tr><th>You want…</th><th>Reach for</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Always true in this repo</td><td><strong>Rule / AGENTS.md</strong></td><td>"Package manager is pnpm. No <code>any</code>."</td></tr>
+      <tr><td>A repeatable multi-step workflow</td><td><strong>Skill</strong></td><td>"How we open a PR", "how we add a shadcn component"</td></tr>
+      <tr><td>The model to <em>do</em> something in the world</td><td><strong>Tool</strong> (lesson 2)</td><td><code>writeNote</code>, <code>weather</code>, run tests</td></tr>
+    </tbody>
+  </table>
+
+  <p>A skill can <em>tell</em> the agent to use tools ("run <code>pnpm test</code>"). A tool cannot replace a skill — tools are hands; skills are recipes for using those hands. MCP (later lesson) is how you plug extra hands in; skills are how you teach procedures.</p>
+
+  <p>Cursor even migrates "Apply Intelligently" rules into skills via <code>/migrate-to-skills</code> — because those were already "load me if relevant," which is skill behavior, not always-on rule behavior.</p>
+
+  <h2 id="anatomy">A skill is a folder with a SKILL.md</h2>
+
+  <p>Open standard: <a href="https://agentskills.io">agentskills.io</a>. Same idea as AGENTS.md — one format, many harnesses (Cursor, Claude Code, Codex, Copilot…).</p>
+
+<pre><code>.cursor/skills/open-pr/
+  SKILL.md          <span class="code-comment">← required</span>
+  references/       <span class="code-comment">← optional, loaded only if SKILL.md links it</span>
+  scripts/          <span class="code-comment">← optional, agent runs these</span>
+  assets/           <span class="code-comment">← optional templates</span></code></pre>
+
+  <p>Where it lives (<a href="https://cursor.com/docs/skills">Cursor</a>):</p>
+  <ul>
+    <li><code>.cursor/skills/</code> or <code>.agents/skills/</code> — this repo (share with the team)</li>
+    <li><code>~/.cursor/skills/</code> — your machine, every project</li>
+  </ul>
+
+  <p>Frontmatter — two required fields:</p>
+
+<pre><code>---
+name: open-pr
+description: Open a pull request with this team's title format and checklist. Use when the user asks to open a PR, create a pull request, or ship a branch.
+---</code></pre>
+
+  <ul>
+    <li><code>name</code> — lowercase, hyphens, must match the folder name</li>
+    <li><code>description</code> — third person, WHAT + WHEN, trigger words the user might type</li>
+    <li><code>disable-model-invocation: true</code> — optional. If set, it only runs when you type <code>/open-pr</code>. Use this for destructive flows (deploy, delete).</li>
+    <li><code>paths</code> — optional globs so the skill is only offered near matching files</li>
+  </ul>
+
+  <h3>A complete beginner skill (copy this)</h3>
+
+<pre><code>---
+name: open-pr
+description: Open a GitHub pull request for the current branch. Use when the user asks to open a PR, create a pull request, or ship a branch.
+---
+
+# Open a PR
+
+1. Run `git status` and `git diff`. Do not include unrelated files.
+2. Write a short commit message if there are uncommitted changes; ask before committing.
+3. Push the current branch.
+4. Open a PR whose title is `type(scope): summary` (example: `feat(auth): add login page`).
+5. In the body, list what changed and how to test it.
+6. Stop. Do not merge.</code></pre>
+
+  <p>That's it. No philosophy. Numbered steps the agent can fail or pass — same "checkable" bar as AGENTS.md.</p>
+
+  <h2 id="write-well">How to write one that actually fires</h2>
+
+  <ol>
+    <li><strong>Description is the search index.</strong> "Helps with git" never matches. "Open a GitHub pull request… Use when the user asks to open a PR" does.</li>
+    <li><strong>Assume the model is smart.</strong> Don't explain what a PR is. Spend tokens on <em>your</em> team's weird bits.</li>
+    <li><strong>Keep SKILL.md short</strong> (under ~500 lines; yours should be under 80). Park long API notes in <code>references/</code> and link them — level 3 lazy load.</li>
+    <li><strong>Scripts beat generated bash</strong> for fragile steps. A checked-in <code>scripts/validate.sh</code> is harness engineering: the agent runs a known file instead of inventing a command.</li>
+  </ol>
+
+  <h2 id="quiz">Check yourself — from memory</h2>
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> <a href="https://cursor.com/docs/skills">Cursor Agent Skills</a> and the open spec at <a href="https://agentskills.io">agentskills.io</a>. Print the <a href="../reference/agent-skills.html">cheat sheet</a>.<br><br>
+    <strong>Homework:</strong> pick one thing you do with Cursor every week (open a PR, add a shadcn component, write a tRPC router). Turn it into a 15–30 line skill in <code>.cursor/skills/&lt;name&gt;/SKILL.md</code>. Type <code>/</code> in chat and confirm it appears.<br><br>
+    <strong>Next lesson candidates:</strong> MCP (plugging extra tools into the harness), or RAG as a tool on the lesson 5 agent.
+  </div>
+
+  <div class="ask-teacher">
+    Ask your teacher: "turn my deploy checklist into a skill", "should this be a rule or a skill?", "why didn't my skill auto-fire?"
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/loop-stepper.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "AGENTS.md is which kind of memory?",
+    options: ["Working", "Semantic", "Episodic", "Procedural"],
+    answer: 3,
+    explain: "Standing rules for how to behave = procedural memory. Skills are the same type, loaded later."
+  },
+  {
+    q: "A React-only convention should use which Cursor rule mode?",
+    options: [
+      "alwaysApply true for every chat",
+      "alwaysApply false plus a glob",
+      "a vector database of .tsx files",
+      "no frontmatter on a .md file"
+    ],
+    answer: 1,
+    explain: "Glob = route middleware. Skills will add a third option: load a whole workflow only when the task matches."
+  }
+]);
+
+renderLoopStepper(document.getElementById('stepper'), [
+  {
+    who: 'harness',
+    title: 'Level 1 — only the index tabs',
+    detail: 'At session start the harness puts name + description for every skill onto the desk. Not the full recipes.',
+    code: 'open-pr      → "Open a GitHub pull request…"\nadd-shadcn   → "Add a shadcn/ui component…"\nteach        → "Teach a topic with HTML lessons…"'
+  },
+  {
+    who: 'user',
+    title: 'A matching order comes in',
+    detail: 'You say "open a PR for this branch." The description of open-pr contains those words.',
+    code: '"open a PR for this branch"'
+  },
+  {
+    who: 'harness',
+    title: 'Level 2 — pull that one card',
+    detail: 'Full SKILL.md for open-pr loads. add-shadcn and teach stay in the drawer. Desk stays small.',
+    code: '# Open a PR\n1. git status / git diff\n2. …\n6. Stop. Do not merge.'
+  },
+  {
+    who: 'llm',
+    title: 'Level 3 — only if the card says so',
+    detail: 'If SKILL.md links references/CHECKLIST.md or scripts/validate.sh, the agent reads or runs them now — not earlier.',
+    code: 'See also: references/CHECKLIST.md   // loaded only now'
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "What is progressive disclosure for skills?",
+    options: [
+      "Load name first, body later, files last",
+      "Always paste every SKILL.md into chat",
+      "Train a smaller model on your workflows",
+      "Hide skills from the user in the UI"
+    ],
+    answer: 0,
+    explain: "Three levels: catalog (name+description) → full SKILL.md on match → references/scripts only if needed. Lazy loading for the desk."
+  },
+  {
+    q: "Put 'never use any' in a skill or a rule?",
+    options: [
+      "A skill, loaded only during reviews",
+      "A rule / AGENTS.md, because it is always true",
+      "A tool named forbidAny()",
+      "Neither — the model already knows TypeScript"
+    ],
+    answer: 1,
+    explain: "Invariant convention = always-on procedural memory (AGENTS.md or alwaysApply/glob rule). Skills are for workflows, not constant law."
+  },
+  {
+    q: "Why is the description field so important?",
+    options: [
+      "It is shown as the GitHub repo subtitle",
+      "It is the index the agent searches to load you",
+      "Zod uses it to validate tool arguments",
+      "It replaces the need for a folder name"
+    ],
+    answer: 1,
+    explain: "Level 1 is a name→description map. No trigger words in the description = the skill never matches, so it never loads."
+  },
+  {
+    q: "disable-model-invocation: true means…",
+    options: [
+      "The skill is deleted from disk after one use",
+      "Only /skill-name loads it, not auto-match",
+      "The model may not call any tools that day",
+      "Scripts in the skill folder will not run"
+    ],
+    answer: 1,
+    explain: "It becomes a slash command. Use that for deploy/delete — you want a human to opt in."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>

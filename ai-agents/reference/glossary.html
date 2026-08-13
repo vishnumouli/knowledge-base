@@ -75,6 +75,10 @@
         <td>A plain-markdown "README for agents" at the repo root: commands, conventions, never-do's. Open standard (<a href="https://agents.md/">agents.md</a>). Same job as <code>instructions</code> on ToolLoopAgent, but in git so every coding agent can read it.</td></tr>
       <tr id="cursor-rules"><td><strong>Cursor rules</strong> (<code>.mdc</code>)</td>
         <td>Scoped instruction files in <code>.cursor/rules/</code>. Frontmatter chooses when they load: always, glob, agent-requested, or manual <code>@</code>-mention. Plain <code>.md</code> in that folder is ignored. (<a href="https://cursor.com/docs/rules">Docs</a>.)</td></tr>
+      <tr id="skill"><td><strong>Skill</strong> (Agent Skill)</td>
+        <td>A folder with a <code>SKILL.md</code> that teaches a <em>procedure</em>. Loaded on demand via progressive disclosure. Open standard: <a href="https://agentskills.io">agentskills.io</a>. Contrast with rules (always-on conventions) and tools (hands that act).</td></tr>
+      <tr id="progressive-disclosure"><td><strong>Progressive disclosure</strong></td>
+        <td>Lazy-loading for context: (1) only name + description of every skill, (2) full SKILL.md when it matches, (3) references/scripts only if needed. Keeps the desk small.</td></tr>
     </tbody>
   </table>
 

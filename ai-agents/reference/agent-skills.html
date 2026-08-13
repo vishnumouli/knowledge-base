@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Skills — Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+  <span class="kicker">Reference · AI Agents</span>
+  <h1>Agent Skills Cheat Sheet</h1>
+  <p class="lede">Compressed from <a href="../lessons/0007-agent-skills.html">lesson 7</a>. Print-friendly.</p>
+
+  <h2>One line</h2>
+  <p>A skill is a version-controlled folder that teaches an agent a <em>procedure</em>, loaded only when relevant. Rules are always-on law. Skills are on-demand recipes. Open standard: <a href="https://agentskills.io">agentskills.io</a>.</p>
+
+  <h2>Progressive disclosure (lazy load)</h2>
+  <ol>
+    <li><strong>Discovery</strong> — only <code>name</code> + <code>description</code> (cheap catalog / hash map)</li>
+    <li><strong>Activation</strong> — full <code>SKILL.md</code> when the description matches, or you type <code>/name</code></li>
+    <li><strong>On demand</strong> — <code>references/</code>, <code>scripts/</code>, <code>assets/</code> if the skill links them</li>
+  </ol>
+
+  <h2>Rule vs skill vs tool</h2>
+  <table>
+    <thead><tr><th>Need</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Always true (pnpm, no <code>any</code>)</td><td>AGENTS.md / Cursor rule</td></tr>
+      <tr><td>Repeatable workflow (open a PR, deploy staging)</td><td>Skill</td></tr>
+      <tr><td>Do a thing in the world (read file, call API)</td><td>Tool</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Where they live (Cursor)</h2>
+  <ul>
+    <li>Project: <code>.cursor/skills/&lt;name&gt;/SKILL.md</code> or <code>.agents/skills/</code></li>
+    <li>User: <code>~/.cursor/skills/</code></li>
+    <li>Also discovered: <code>.claude/skills/</code>, <code>.codex/skills/</code></li>
+    <li><code>name</code> must match the folder that contains <code>SKILL.md</code></li>
+  </ul>
+
+  <h2>Frontmatter</h2>
+  <table>
+    <thead><tr><th>Field</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>Required. lowercase-hyphens, = folder name</td></tr>
+      <tr><td><code>description</code></td><td>Required. Third person. WHAT + WHEN. This is the search index.</td></tr>
+      <tr><td><code>paths</code></td><td>Optional globs; only surface near matching files</td></tr>
+      <tr><td><code>disable-model-invocation</code></td><td><code>true</code> = slash-command only (use for destructive flows)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Write it so it fires</h2>
+  <ul>
+    <li>Description includes words the user will type</li>
+    <li>Don't teach the model its job — teach <em>your</em> team's weird bits</li>
+    <li>Short SKILL.md; long notes in <code>references/</code> (one level deep)</li>
+    <li>Fragile steps → checked-in <code>scripts/</code>, not invented bash</li>
+  </ul>
+
+  <p class="footnote">Sources: <a href="https://cursor.com/docs/skills">Cursor Skills</a> · <a href="https://agentskills.io">agentskills.io</a></p>
+</div>
+</body>
+</html>

@@ -34,6 +34,10 @@
   Open "README for agents" format. Use for: what to put in a root AGENTS.md, nested files, precedence vs chat prompts.
 - [Docs: Cursor Rules](https://cursor.com/docs/rules)
   `.cursor/rules/*.mdc` frontmatter: `alwaysApply`, `globs`, `description`. Use for: when a rule actually loads.
+- [Docs: Cursor Agent Skills](https://cursor.com/docs/skills)
+  SKILL.md frontmatter, directories, progressive loading, `/migrate-to-skills`. Use for: writing project or user skills.
+- [Spec: Agent Skills](https://agentskills.io)
+  Open standard for portable skill folders. Use for: the format that works across Cursor, Claude Code, Codex, Copilot.
 
 ## Wisdom (Communities)
 
