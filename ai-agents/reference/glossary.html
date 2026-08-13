@@ -67,6 +67,10 @@
         <td>Splitting documents into retrievable pieces (a few paragraphs each) before embedding — the model needs pages on the desk, not whole books.</td></tr>
       <tr id="rag"><td><strong>RAG</strong></td>
         <td>Retrieval-Augmented Generation: embed the question → find nearest chunks → paste them into the prompt → generate from them. The open-book exam.</td></tr>
+      <tr id="tool-loop-agent"><td><strong>ToolLoopAgent</strong></td>
+        <td>The Vercel AI SDK class that wraps model + tools + instructions + <code>stopWhen</code> and runs the agent loop for you. It is the harness, not a new kind of model. (<a href="https://ai-sdk.dev/docs/agents/building-agents">Docs</a>.)</td></tr>
+      <tr id="stop-when"><td><strong>stopWhen</strong></td>
+        <td>The loop's safety cap. <code>isStepCount(6)</code> means "stop after 6 model calls even if the goal is unfinished." Default in the SDK is 20.</td></tr>
     </tbody>
   </table>
 

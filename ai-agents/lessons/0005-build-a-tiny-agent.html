@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5 — Build a Tiny Agent</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 5 · AI Agents</span>
+  <h1>Build a Tiny Agent</h1>
+  <p class="lede">You already know the parts. Today you bolt them together into a TypeScript file that actually does something.</p>
+  <p class="meta">~12 minutes · then optionally run the playground · <a href="0004-memory-context-and-rag.html">← lesson 4</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="warmup">Warm-up — from memory, no peeking</h2>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="the-win">The tangible win</h2>
+
+  <p>By the end of this lesson you will have an agent that can:</p>
+  <ol>
+    <li>Look up the weather in a city (a <a href="../reference/glossary.html#tool">tool</a>)</li>
+    <li>Write a one-line briefing to a file (a second tool — so the <a href="../reference/glossary.html#agent-loop">loop</a> actually loops)</li>
+    <li>Stop and answer you in a sentence</li>
+  </ol>
+
+  <p>The runnable file lives at <a href="../playground/agent.ts"><code>playground/agent.ts</code></a>. Running it is optional. Understanding every line is not.</p>
+
+  <h2 id="recipe">The recipe: four ingredients</h2>
+
+  <p>An agent is still <em>Agent = Model + <a href="../reference/glossary.html#harness">Harness</a></em>. In code, those four ingredients are:</p>
+
+  <table>
+    <thead><tr><th>Ingredient</th><th>In code</th><th>From which lesson</th></tr></thead>
+    <tbody>
+      <tr><td>The engine</td><td><code>model</code></td><td>1 — the LLM</td></tr>
+      <tr><td>The menu</td><td><code>tools</code></td><td>2 — name, schema, execute</td></tr>
+      <tr><td>The standing rules</td><td><code>instructions</code></td><td>4 — <a href="../reference/glossary.html#procedural-memory">procedural memory</a></td></tr>
+      <tr><td>The safety cap</td><td><code>stopWhen</code></td><td>3 — the harness refusing to loop forever</td></tr>
+    </tbody>
+  </table>
+
+  <p>The official TypeScript wrapper for this is <code>ToolLoopAgent</code> from the <a href="https://ai-sdk.dev/docs/agents/building-agents">Vercel AI SDK</a>. It is not a new kind of intelligence. It is the <code>while</code> loop from lesson 1, wearing a class.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    Think of a <strong>recipe card</strong>. The model is the cook. <code>instructions</code> is the house style ("keep it short"). <code>tools</code> are the ingredients you put on the counter. <code>stopWhen</code> is the oven timer. You don't stand there flipping each step yourself — that's a <a href="../reference/glossary.html#workflow">workflow</a>. You hand over the card and the cook decides: chop, then sear, then plate.
+  </div>
+
+  <h2 id="dsa">The data structure hiding in plain sight</h2>
+
+  <p>The <code>tools</code> object is a <strong>hash map</strong> (in TypeScript: <code>Record&lt;string, Tool&gt;</code>).</p>
+
+<pre><code>tools: {
+  weather:  weather,    <span class="code-comment">// key → function</span>
+  writeNote: writeNote,
+}</code></pre>
+
+  <p>When the model outputs <code>{ toolName: "weather", input: { city: "Hyderabad" } }</code>, the harness does a dictionary lookup: <code>tools["weather"]</code>. That is <strong>O(1)</strong> — it does not scan a list. Then it runs <code>execute</code> with the validated input (Zod, from lesson 2).</p>
+
+  <p>The <strong>algorithm</strong> around that map is the loop you already know:</p>
+
+<pre><code><span class="code-keyword">while</span> (steps &lt; max) {
+  response = <span class="code-keyword">await</span> llm(messages, toolMenu)
+  <span class="code-keyword">if</span> (response is plain text) <span class="code-keyword">break</span>          <span class="code-comment">// goal reached</span>
+  result = tools[response.toolName].execute(response.input)  <span class="code-comment">// hash lookup</span>
+  messages.push(result)                       <span class="code-comment">// working memory</span>
+}</code></pre>
+
+  <p><code>ToolLoopAgent</code> writes that loop for you. <a href="https://ai-sdk.dev/docs/agents/building-agents">By default it stops after 20 steps</a> (<code>isStepCount(20)</code>). We tighten it to 6 so a confused model cannot burn money.</p>
+
+  <h2 id="two-tools">Why two tools, not one?</h2>
+
+  <p>One tool is a single function call with extra steps — you barely feel the loop. Two tools with a goal that <em>needs both</em> forces the model to sequence them. That is the moment it becomes an agent instead of a fancy <code>if</code>.</p>
+
+  <p>Our goal: <em>"What's the weather in Hyderabad? Save a one-line briefing."</em></p>
+  <ul>
+    <li>It cannot save a briefing it doesn't have → it must call <code>weather</code> first.</li>
+    <li>It cannot finish the goal by only talking → it must call <code>writeNote</code>.</li>
+    <li>Then it answers you in text → the loop stops.</li>
+  </ul>
+
+  <p>You did <strong>not</strong> write <code>await weather(); await writeNote();</code>. If you had, that would be a workflow. The model owns the order.</p>
+
+  <h2 id="code">The complete agent, line by line</h2>
+
+  <p>This is the whole program. Same file as <a href="../playground/agent.ts"><code>playground/agent.ts</code></a>.</p>
+
+<pre><code><span class="code-keyword">import</span> { openai } <span class="code-keyword">from</span> <span class="code-string">'@ai-sdk/openai'</span>;
+<span class="code-keyword">import</span> { ToolLoopAgent, tool, isStepCount } <span class="code-keyword">from</span> <span class="code-string">'ai'</span>;
+<span class="code-keyword">import</span> { z } <span class="code-keyword">from</span> <span class="code-string">'zod'</span>;
+<span class="code-keyword">import</span> { appendFile } <span class="code-keyword">from</span> <span class="code-string">'node:fs/promises'</span>;
+
+<span class="code-comment">// Tool 1 — the kitchen for "what's the weather?"</span>
+<span class="code-keyword">const</span> weather = tool({
+  description: <span class="code-string">'Get the current weather for a city. Use this before writing a briefing.'</span>,
+  inputSchema: z.object({
+    city: z.string().describe(<span class="code-string">'City name, for example Hyderabad'</span>),
+  }),
+  execute: <span class="code-keyword">async</span> ({ city }) => {
+    <span class="code-keyword">const</span> temps: Record&lt;<span class="code-keyword">string</span>, number&gt; = {
+      hyderabad: 31, london: 14, tokyo: 22,
+    };
+    <span class="code-keyword">return</span> { city, temperatureC: temps[city.toLowerCase()] ?? 20, unit: <span class="code-string">'C'</span> };
+  },
+});
+
+<span class="code-comment">// Tool 2 — a real side effect: it writes a file on your machine</span>
+<span class="code-keyword">const</span> writeNote = tool({
+  description: <span class="code-string">'Append one line to the local notes.md file. Use after you have the weather.'</span>,
+  inputSchema: z.object({
+    line: z.string().describe(<span class="code-string">'A single briefing line to save'</span>),
+  }),
+  execute: <span class="code-keyword">async</span> ({ line }) => {
+    <span class="code-keyword">await</span> appendFile(<span class="code-string">'notes.md'</span>, line + <span class="code-string">'\n'</span>, <span class="code-string">'utf8'</span>);
+    <span class="code-keyword">return</span> { saved: <span class="code-keyword">true</span>, file: <span class="code-string">'notes.md'</span> };
+  },
+});
+
+<span class="code-comment">// The harness: engine + rules + menu + timer</span>
+<span class="code-keyword">const</span> agent = <span class="code-keyword">new</span> ToolLoopAgent({
+  model: openai(<span class="code-string">'gpt-4o-mini'</span>),
+  instructions:
+    <span class="code-string">'You are a concise briefing assistant. Look up weather, then save one short line with writeNote, then reply in one sentence.'</span>,
+  tools: { weather, writeNote },
+  stopWhen: isStepCount(6),
+});
+
+<span class="code-keyword">const</span> result = <span class="code-keyword">await</span> agent.generate({
+  prompt: <span class="code-string">'What is the weather in Hyderabad? Save a one-line briefing.'</span>,
+});
+
+console.log(result.text);</code></pre>
+
+  <p>Walk the pieces:</p>
+  <ul>
+    <li><code>description</code> is the menu text. Vague descriptions → the cook orders the wrong dish. These two sentences tell it <em>when</em> to use each tool. That is prompt engineering inside the harness.</li>
+    <li><code>inputSchema</code> is Zod — untrusted input from the model, same job as a tRPC input.</li>
+    <li><code>execute</code> is ordinary TypeScript. The model never enters this function. Your process does.</li>
+    <li>Weather is <em>fake on purpose</em>. This lesson is about the loop, not HTTP. Swap the lookup for <code>fetch</code> later; the agent code does not change.</li>
+    <li><code>writeNote</code> is the proof. After a successful run you will have a <code>notes.md</code> file. That is a tiny bit of <a href="../reference/glossary.html#semantic-memory">semantic memory</a> — a fact written <em>outside</em> the model (lesson 4).</li>
+    <li><code>instructions</code> is the system prompt. It is procedural memory: rules for every run.</li>
+  </ul>
+
+  <h2 id="stepper">Predict the run — then reveal</h2>
+
+  <p>Before each click, say what you think happens next.</p>
+  <div id="stepper"></div>
+
+  <h2 id="run">How to run it (optional)</h2>
+
+  <p>You need an OpenAI API key. No key? Skip this section and do the quiz — you can still pass the lesson.</p>
+
+<pre><code>cd ai-agents/playground
+npm install
+cp .env.example .env    <span class="code-comment"># paste OPENAI_API_KEY=sk-...</span>
+npm start</code></pre>
+
+  <p>Success looks like: a one-sentence answer in the terminal, a step list showing <code>weather</code> then <code>writeNote</code>, and a new <code>notes.md</code>.</p>
+
+  <h2 id="mistakes">Three beginner traps</h2>
+
+  <ol>
+    <li><strong>Hardcoding the order.</strong> <code>await weather(); await writeNote();</code> is a workflow. Delete it. Let the model pick from the map.</li>
+    <li><strong>One tool, one call, call it an agent.</strong> If the path is always identical, you didn't need a loop. Agents earn their cost on <em>unpredictable</em> sequences (lesson 1).</li>
+    <li><strong>No <code>stopWhen</code>.</strong> The SDK default is 20 steps. Always set a cap you are willing to pay for. That is harness engineering, not pessimism.</li>
+  </ol>
+
+  <h2 id="quiz">Check yourself — from memory</h2>
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> <a href="https://ai-sdk.dev/docs/agents/building-agents">Building Agents — AI SDK</a> (the <code>ToolLoopAgent</code> docs this lesson follows). Overview in one page: <a href="https://ai-sdk.dev/docs/agents/overview">Agents: Overview</a>.<br><br>
+    <strong>Next lesson candidates:</strong> procedural memory in the repo (<code>AGENTS.md</code> / Cursor rules), or turning <code>writeNote</code> into real retrieval (RAG as a tool).
+  </div>
+
+  <div class="ask-teacher">
+    Ask your teacher in Cursor: "what if I add a third tool?", "how do I swap OpenAI for Anthropic?", "show me this same agent as a Next.js API route."
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/loop-stepper.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "When a model 'calls' a tool, who runs the function?",
+    options: [
+      "The model, on the provider servers",
+      "Your harness code, after a request",
+      "Zod, while it checks the schema",
+      "The vector database nearest row"
+    ],
+    answer: 1,
+    explain: "Lesson 2: the model only writes an order ticket. Your execute function is the kitchen."
+  },
+  {
+    q: "A standing rule like 'always save a briefing' is which memory type?",
+    options: ["Working memory", "Semantic memory", "Episodic memory", "Procedural memory"],
+    answer: 3,
+    explain: "Rules for how to behave = procedural memory. In today's code that is the `instructions` string."
+  }
+]);
+
+renderLoopStepper(document.getElementById('stepper'), [
+  {
+    who: 'user',
+    title: 'The goal goes in',
+    detail: 'One prompt. No step list. The model must invent the sequence.',
+    code: 'prompt: "What is the weather in Hyderabad? Save a one-line briefing."'
+  },
+  {
+    who: 'llm',
+    title: 'First order ticket: weather',
+    detail: 'It cannot brief what it does not know, so it requests the weather tool — it does not run it.',
+    code: '{ toolName: "weather", input: { city: "Hyderabad" } }'
+  },
+  {
+    who: 'harness',
+    title: 'Hash-map lookup, then execute',
+    detail: 'tools["weather"] is O(1). Zod checks { city: "Hyderabad" }. Fake temps return 31°C.',
+    code: '{ city: "Hyderabad", temperatureC: 31, unit: "C" }'
+  },
+  {
+    who: 'llm',
+    title: 'Second order ticket: writeNote',
+    detail: 'The goal said save a briefing. Talking is not enough, so it orders the second tool.',
+    code: '{ toolName: "writeNote",\n  input: { line: "Hyderabad: 31°C, hot and clear enough to brief." } }'
+  },
+  {
+    who: 'harness',
+    title: 'A real side effect',
+    detail: 'Your process appends to notes.md. The model still has not touched the filesystem.',
+    code: '{ saved: true, file: "notes.md" }'
+  },
+  {
+    who: 'llm',
+    title: 'Plain text — the loop stops',
+    detail: 'Goal met. Text instead of a tool call is the stopping condition (plus isStepCount(6) as a backstop).',
+    code: '"Saved a briefing: Hyderabad is 31°C."'
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "What is ToolLoopAgent, really?",
+    options: [
+      "A new smarter kind of language model",
+      "The while-loop harness as a class",
+      "A database that stores tool results",
+      "A Next.js page that chats with users"
+    ],
+    answer: 1,
+    explain: "It wraps model + tools + instructions + stopWhen and runs the loop. Same algorithm as lesson 1."
+  },
+  {
+    q: "Why does this lesson use two tools?",
+    options: [
+      "So the model must sequence an unpredictable path",
+      "Because OpenAI requires a pair of tools",
+      "So Zod can validate twice as many fields",
+      "Because one tool cannot return JSON objects"
+    ],
+    answer: 0,
+    explain: "A goal that needs both weather and writeNote forces a real loop. One tool would hide that."
+  },
+  {
+    q: "You write await weather(); await writeNote(); yourself. What is that?",
+    options: [
+      "An agent, because two tools were used",
+      "A workflow, because you own the order",
+      "RAG, because a file was written down",
+      "Compaction, because notes stay very short"
+    ],
+    answer: 1,
+    explain: "You hardcoded the path = workflow. An agent is when the model picks from the tool map at runtime."
+  },
+  {
+    q: "What does isStepCount(6) protect you from?",
+    options: [
+      "A model that never stops calling tools",
+      "Zod rejecting a city name as invalid",
+      "The notes.md file growing too quickly",
+      "The hash map running out of memory space"
+    ],
+    answer: 0,
+    explain: "It is the oven timer — a harness safety cap. Default in the SDK is 20 steps; we tightened it."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>

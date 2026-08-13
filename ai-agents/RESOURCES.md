@@ -28,6 +28,8 @@
   The academic origin of the agent memory taxonomy. Use for: going deep on memory architecture; skim only.
 - [Docs: AI SDK Embeddings — Vercel](https://ai-sdk.dev/docs/ai-sdk-core/embeddings)
   `embed`, `embedMany`, `cosineSimilarity` — the TypeScript primitives for RAG and semantic memory. Use for: the building phase.
+- [Docs: Building Agents — Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-agents)
+  Official `ToolLoopAgent` API: instructions, tools, `stopWhen` / `isStepCount`, `generate()`. Use for: writing TypeScript agents. Overview: [Agents: Overview](https://ai-sdk.dev/docs/agents/overview).
 
 ## Wisdom (Communities)
 
