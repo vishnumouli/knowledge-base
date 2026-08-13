@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6 — AGENTS.md and Cursor Rules</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+  <span class="kicker">Lesson 6 · AI Agents</span>
+  <h1>AGENTS.md and Cursor Rules</h1>
+  <p class="lede">The <code>instructions</code> string from lesson 5, checked into git — so every agent, every session, starts with the same house rules.</p>
+  <p class="meta">~10 minutes · warm-up + stepper + quiz · <a href="0005-build-a-tiny-agent.html">← lesson 5</a> · <a href="../reference/agents-md-and-rules.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a></p>
+
+  <h2 id="warmup">Warm-up — from lesson 5, no peeking</h2>
+  <div class="quiz" id="warmup-quiz"></div>
+
+  <h2 id="same-job">It's the same job as <code>instructions</code></h2>
+
+  <p>In lesson 5 you wrote:</p>
+
+<pre><code>instructions:
+  <span class="code-string">'Look up weather, then save one short line with writeNote…'</span></code></pre>
+
+  <p>That string is <a href="../reference/glossary.html#procedural-memory">procedural memory</a> — rules for <em>how</em> to behave, injected onto the desk every run (lesson 4). Cursor, Claude Code, and Codex need the same thing. They just read it from a file in your repo instead of a string in <code>agent.ts</code>.</p>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    A new intern on day one. You can repeat the house rules every morning (re-typing them in chat). Or you hand them an <strong>employee handbook</strong> that lives in the office. <code>AGENTS.md</code> is that handbook. Chat messages still win in a conflict — the boss can override the handbook — but you stop re-explaining pnpm vs npm every session.
+  </div>
+
+  <p>This is also <a href="../reference/glossary.html#harness-engineering">harness engineering</a> (lesson 3): your <em>repo</em> is part of the harness. A rule in git is a permanent fix. A plea in one chat is a hope.</p>
+
+  <h2 id="agents-md">AGENTS.md — a README for agents</h2>
+
+  <p><a href="https://agents.md/">AGENTS.md</a> is an open standard (now under the Linux Foundation's Agentic AI Foundation). <code>README.md</code> is for humans. <code>AGENTS.md</code> is the extra context agents need: commands, conventions, "don't do this." Plain markdown. No schema. Put it at the repo root.</p>
+
+  <p>Cursor reads it. Codex reads it. Copilot's coding agent reads it. Claude Code historically prefers <code>CLAUDE.md</code> — people often symlink the two so they stay in sync. One file, many harnesses.</p>
+
+  <p>What belongs in it (from <a href="https://agents.md/">agents.md</a>):</p>
+  <ul>
+    <li>What this project is, in one sentence</li>
+    <li>How to install, run, typecheck, and test — <em>exact commands</em></li>
+    <li>Conventions that are easy to get wrong (package manager, folder layout)</li>
+    <li>Security "never"s (don't commit <code>.env</code>, don't invent API keys)</li>
+  </ul>
+
+  <p>What does <em>not</em> belong: a novel. Every line costs <a href="../reference/glossary.html#context-window">desk space</a>. Short, specific, checkable beats long and vague. If you list a test command, agents will try to run it before declaring done.</p>
+
+  <h3>A starter you can paste into a Next.js repo</h3>
+
+<pre><code># AGENTS.md
+
+## Project
+Next.js App Router + TypeScript. Package manager: pnpm.
+
+## Commands
+- Install: `pnpm install`
+- Dev: `pnpm dev`
+- Typecheck: `pnpm tsc --noEmit`
+- Test: `pnpm test`
+- Lint: `pnpm lint`
+
+## Conventions
+- TypeScript strict. No `any`.
+- Server Components by default; add `"use client"` only for interactivity.
+- Put data fetching in server components or server actions, not in useEffect.
+
+## Before you finish
+Run `pnpm tsc --noEmit` and `pnpm lint`. Fix what you broke.
+Do not commit `.env` or secrets.</code></pre>
+
+  <p>Notice every bullet is something an agent can <em>obey or fail</em>. "Write clean code" is not a rule. "No <code>any</code>" is.</p>
+
+  <h2 id="cursor-rules">Cursor rules — the same handbook, with folders</h2>
+
+  <p>A single always-on file is fine until it gets fat and crowds the desk (lesson 4). Cursor's extra layer is <code>.cursor/rules/*.mdc</code>: small markdown files with YAML frontmatter that control <em>when</em> they load. Official docs: <a href="https://cursor.com/docs/rules">Cursor Rules</a>.</p>
+
+  <p>If you know Express/Next.js <strong>middleware</strong>, you already know this data structure:</p>
+
+  <table>
+    <thead><tr><th>Middleware style</th><th>Frontmatter</th><th>When it loads</th></tr></thead>
+    <tbody>
+      <tr><td>Global middleware (every request)</td><td><code>alwaysApply: true</code></td><td>Every Agent chat. Keep these tiny.</td></tr>
+      <tr><td>Route middleware (<code>/api/*</code>)</td><td><code>alwaysApply: false</code> + <code>globs</code></td><td>When a matching file is in context. Example: <code>**/*.tsx</code></td></tr>
+      <tr><td>Lazy plugin (agent decides)</td><td><code>alwaysApply: false</code> + <code>description</code>, no globs</td><td>The agent reads the description and pulls it in if relevant.</td></tr>
+      <tr><td>Manual opt-in</td><td>none of the above</td><td>Only when you <code>@</code>-mention the rule. Silent if you forget.</td></tr>
+    </tbody>
+  </table>
+
+  <p>A file in <code>.cursor/rules/</code> that is plain <code>.md</code> (not <code>.mdc</code>) is <strong>ignored</strong> — no error. That's the #1 "my rules don't work" bug. Use <code>AGENTS.md</code> for plain markdown; use <code>.mdc</code> when you need the four modes.</p>
+
+<pre><code><span class="code-comment">---</span>
+description: React component conventions
+globs: **/*.tsx
+alwaysApply: false
+<span class="code-comment">---</span>
+
+# React
+- Functional components only.
+- Extract a hook when the same state shows up twice.</code></pre>
+
+  <div class="analogy">
+    <span class="label">Analogy</span>
+    <code>AGENTS.md</code> is the one-page handbook on every desk. <code>.cursor/rules/*.mdc</code> are <strong>labeled folders in a filing cabinet</strong>. Always-apply = sitting on the desk all day (expensive). Globs = the intern grabs the "React" folder only when they open a <code>.tsx</code> file. Manual = they grab it only if you tap them on the shoulder with <code>@</code>.
+  </div>
+
+  <h2 id="hashimoto">The habit that makes this compound</h2>
+
+  <p>Mitchell Hashimoto's harness-engineering loop, applied here:</p>
+
+  <div id="stepper"></div>
+
+  <p>That's how a good <code>AGENTS.md</code> grows — one real mistake at a time — not by dumping your entire philosophy on day one.</p>
+
+  <h2 id="quiz">Check yourself — from memory</h2>
+  <div class="quiz" id="quiz"></div>
+
+  <div class="next-up">
+    <strong>Primary source:</strong> <a href="https://agents.md/">AGENTS.md</a> (the open format) and <a href="https://cursor.com/docs/rules">Cursor Rules</a> (the four attachment modes). Print the <a href="../reference/agents-md-and-rules.html">cheat sheet</a>.<br><br>
+    <strong>Homework (the skill):</strong> add an <code>AGENTS.md</code> to one real TypeScript/Next.js repo this week. Keep it under ~40 lines. Next time Cursor ignores a convention, add one bullet — don't write a longer chat prompt.<br><br>
+    <strong>Next lesson candidates:</strong> skills (packaged procedures agents can load on demand), or RAG as a tool on the tiny agent from lesson 5.
+  </div>
+
+  <div class="ask-teacher">
+    Ask your teacher: "write an AGENTS.md for my Next.js app", "why didn't my .cursor/rules file fire?", "should this be alwaysApply or a glob?"
+  </div>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/loop-stepper.js"></script>
+<script>
+renderQuiz(document.getElementById('warmup-quiz'), [
+  {
+    q: "In lesson 5, what was the `instructions` field?",
+    options: [
+      "The model's training data for this task",
+      "Procedural memory: standing rules each run",
+      "A vector store of past weather lookups",
+      "The Zod schema for the weather tool"
+    ],
+    answer: 1,
+    explain: "Instructions are rules for how to behave — procedural memory — injected every generate() call."
+  },
+  {
+    q: "You write await weather(); await writeNote(); yourself. That is…",
+    options: ["an agent", "a workflow", "a harness file", "an embedding"],
+    answer: 1,
+    explain: "You own the order = workflow. AGENTS.md does not change that; it only steers an agent that still picks tools itself."
+  }
+]);
+
+renderLoopStepper(document.getElementById('stepper'), [
+  {
+    who: 'llm',
+    title: 'The agent slips',
+    detail: 'It used npm in a pnpm repo, or added "use client" to a page that did not need it.',
+    code: 'npm install lodash   // you use pnpm'
+  },
+  {
+    who: 'user',
+    title: 'Do not only scold this chat',
+    detail: 'A correction in chat is working memory — gone next session. Hashimoto: fix the environment.',
+    code: '"Please use pnpm, not npm."  // dies with this chat'
+  },
+  {
+    who: 'harness',
+    title: 'Write one bullet into AGENTS.md',
+    detail: 'Procedural memory, version-controlled. Every future session loads it onto the desk.',
+    code: '## Conventions\n- Package manager is pnpm. Never npm or yarn.'
+  },
+  {
+    who: 'llm',
+    title: 'Next session, the handbook is already there',
+    detail: 'Same model, better harness. That is why a 20-line AGENTS.md often beats switching models.',
+    code: 'pnpm add lodash'
+  }
+]);
+
+renderQuiz(document.getElementById('quiz'), [
+  {
+    q: "What is AGENTS.md, in one line?",
+    options: [
+      "A README written for coding agents, in git",
+      "A vector database of repository documents",
+      "The neural weights of the Cursor model",
+      "A required JSON schema Cursor validates"
+    ],
+    answer: 0,
+    explain: "Open standard, plain markdown at the repo root. README for humans; AGENTS.md for agents. No required fields."
+  },
+  {
+    q: "Which rule will Cursor actually load?",
+    options: [
+      "plain notes.md inside .cursor/rules/",
+      "alwaysApply true on a .mdc file",
+      "a .txt file named RULES at repo root",
+      "comments inside package.json scripts"
+    ],
+    answer: 1,
+    explain: "Project rules must be .mdc. A plain .md in .cursor/rules/ is ignored. alwaysApply: true puts it on every desk."
+  },
+  {
+    q: "React conventions should load only for .tsx files. Use…",
+    options: [
+      "alwaysApply true and a long essay",
+      "alwaysApply false plus a glob",
+      "a new vector database of components",
+      "no frontmatter, hope the agent notices"
+    ],
+    answer: 1,
+    explain: "That's route middleware: alwaysApply: false and globs: **/*.tsx. Saves desk space vs always-on."
+  },
+  {
+    q: "The agent used npm in your pnpm repo. Best permanent fix?",
+    options: [
+      "Switch to a bigger, more expensive model",
+      "Add one AGENTS.md bullet: use pnpm",
+      "Retype 'use pnpm' at the start of every chat",
+      "Delete node_modules before each agent run"
+    ],
+    answer: 1,
+    explain: "Harness engineering: one checkable bullet in git. Chat reminders are working memory and evaporate."
+  }
+]);
+</script>
+
+</div>
+</body>
+</html>

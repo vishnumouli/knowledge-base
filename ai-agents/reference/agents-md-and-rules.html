@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGENTS.md &amp; Cursor Rules — Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+  <span class="kicker">Reference · AI Agents</span>
+  <h1>AGENTS.md &amp; Cursor Rules</h1>
+  <p class="lede">Compressed from <a href="../lessons/0006-agents-md-and-cursor-rules.html">lesson 6</a>. Print-friendly.</p>
+
+  <h2>The idea</h2>
+  <p><code>instructions</code> on <code>ToolLoopAgent</code> = procedural memory. <code>AGENTS.md</code> / Cursor rules = the same thing, in git, for coding agents. Your repo is part of the harness.</p>
+
+  <h2>AGENTS.md</h2>
+  <ul>
+    <li>Plain markdown at the repo root. No schema. <a href="https://agents.md/">Open standard</a>.</li>
+    <li>README for humans; AGENTS.md for agents (commands, conventions, never-do's).</li>
+    <li>Closest nested file wins; your chat prompt overrides the file.</li>
+    <li>If you list test/lint commands, agents will try to run them before finishing.</li>
+    <li>Keep it short. Every line is desk space (context window).</li>
+    <li>Claude Code: often <code>CLAUDE.md</code> — symlink to AGENTS.md if you use both.</li>
+  </ul>
+
+  <h2>What to put in it</h2>
+  <ul>
+    <li>One-sentence project description</li>
+    <li>Exact install / dev / typecheck / test / lint commands</li>
+    <li>Easy-to-get-wrong conventions (pnpm not npm; App Router; no <code>any</code>)</li>
+    <li>Security: don't commit secrets</li>
+    <li>Not: "write clean code." Yes: "no <code>any</code>; run <code>pnpm tsc --noEmit</code> before done."</li>
+  </ul>
+
+  <h2>Cursor <code>.cursor/rules/*.mdc</code></h2>
+  <p>Must be <code>.mdc</code>. Plain <code>.md</code> in that folder is ignored.</p>
+  <table>
+    <thead><tr><th>Mode</th><th>Frontmatter</th><th>When it loads</th></tr></thead>
+    <tbody>
+      <tr><td>Always</td><td><code>alwaysApply: true</code></td><td>Every Agent chat — keep tiny</td></tr>
+      <tr><td>Glob / auto</td><td><code>alwaysApply: false</code> + <code>globs</code></td><td>Matching files in context</td></tr>
+      <tr><td>Agent-requested</td><td><code>alwaysApply: false</code> + <code>description</code>, no globs</td><td>Agent pulls it if the description matches</td></tr>
+      <tr><td>Manual</td><td>none of the above</td><td>Only on <code>@</code>-mention</td></tr>
+    </tbody>
+  </table>
+
+<pre><code>---
+description: TypeScript conventions
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# TypeScript
+- Strict mode. No `any`.
+- Prefer `unknown` + narrowing over `as`.</code></pre>
+
+  <h2>The compounding habit</h2>
+  <p>Agent makes a mistake → add one checkable bullet to AGENTS.md or a focused <code>.mdc</code> → never only scold the current chat. That is harness engineering.</p>
+
+  <p class="footnote">Sources: <a href="https://agents.md/">agents.md</a> · <a href="https://cursor.com/docs/rules">Cursor Rules</a></p>
+</div>
+</body>
+</html>

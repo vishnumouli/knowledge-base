@@ -30,6 +30,10 @@
   `embed`, `embedMany`, `cosineSimilarity` — the TypeScript primitives for RAG and semantic memory. Use for: the building phase.
 - [Docs: Building Agents — Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-agents)
   Official `ToolLoopAgent` API: instructions, tools, `stopWhen` / `isStepCount`, `generate()`. Use for: writing TypeScript agents. Overview: [Agents: Overview](https://ai-sdk.dev/docs/agents/overview).
+- [Spec: AGENTS.md](https://agents.md/)
+  Open "README for agents" format. Use for: what to put in a root AGENTS.md, nested files, precedence vs chat prompts.
+- [Docs: Cursor Rules](https://cursor.com/docs/rules)
+  `.cursor/rules/*.mdc` frontmatter: `alwaysApply`, `globs`, `description`. Use for: when a rule actually loads.
 
 ## Wisdom (Communities)
 

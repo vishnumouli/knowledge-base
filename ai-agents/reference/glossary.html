@@ -71,6 +71,10 @@
         <td>The Vercel AI SDK class that wraps model + tools + instructions + <code>stopWhen</code> and runs the agent loop for you. It is the harness, not a new kind of model. (<a href="https://ai-sdk.dev/docs/agents/building-agents">Docs</a>.)</td></tr>
       <tr id="stop-when"><td><strong>stopWhen</strong></td>
         <td>The loop's safety cap. <code>isStepCount(6)</code> means "stop after 6 model calls even if the goal is unfinished." Default in the SDK is 20.</td></tr>
+      <tr id="agents-md"><td><strong>AGENTS.md</strong></td>
+        <td>A plain-markdown "README for agents" at the repo root: commands, conventions, never-do's. Open standard (<a href="https://agents.md/">agents.md</a>). Same job as <code>instructions</code> on ToolLoopAgent, but in git so every coding agent can read it.</td></tr>
+      <tr id="cursor-rules"><td><strong>Cursor rules</strong> (<code>.mdc</code>)</td>
+        <td>Scoped instruction files in <code>.cursor/rules/</code>. Frontmatter chooses when they load: always, glob, agent-requested, or manual <code>@</code>-mention. Plain <code>.md</code> in that folder is ignored. (<a href="https://cursor.com/docs/rules">Docs</a>.)</td></tr>
     </tbody>
   </table>
 

@@ -15,8 +15,9 @@ Understanding, using, and eventually building AI agents in TypeScript. See the [
 | 3 | [What is a Harness?](./ai-agents/lessons/0003-what-is-a-harness.html) | Agent = Model + Harness, harness engineering, why Cursor/Claude Code are harnesses |
 | 4 | [Memory, Context & RAG](./ai-agents/lessons/0004-memory-context-and-rag.html) | Context windows, the four memory types, embeddings, vector databases, RAG |
 | 5 | [Build a Tiny Agent](./ai-agents/lessons/0005-build-a-tiny-agent.html) | Assemble a running TypeScript agent: `ToolLoopAgent` + two tools + a stop cap |
+| 6 | [AGENTS.md and Cursor Rules](./ai-agents/lessons/0006-agents-md-and-cursor-rules.html) | Procedural memory in git: the open AGENTS.md format and Cursor `.mdc` attachment modes |
 
-Quick references: [Glossary](./ai-agents/reference/glossary.html) · [Memory & RAG cheat sheet](./ai-agents/reference/memory-and-rag.html)
+Quick references: [Glossary](./ai-agents/reference/glossary.html) · [Memory & RAG cheat sheet](./ai-agents/reference/memory-and-rag.html) · [AGENTS.md &amp; rules cheat sheet](./ai-agents/reference/agents-md-and-rules.html)
 
 Runnable companion: [`ai-agents/playground/`](./ai-agents/playground/) — optional; needs an OpenAI API key.
 
